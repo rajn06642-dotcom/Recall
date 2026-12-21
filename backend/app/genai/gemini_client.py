@@ -124,12 +124,13 @@ class GeminiClient:
         for key_idx, api_key in enumerate(key_slots):
             client = self._get_client() if key_idx == 0 else self._build_api_key_client(genai, api_key)  # type: ignore[arg-type]
             tried_std_fallback = False
+            model_name = self.settings.gemini_model
 
             for attempt in range(attempts):
                 try:
                     started = time.perf_counter()
                     response = client.models.generate_content(
-                        model=self.settings.gemini_model,
+                        model=model_name,
                         contents=prompt,
                         config=config,
                     )
@@ -149,7 +150,7 @@ class GeminiClient:
                     logger.info(
                         "Gemini call OK | backend=%s | model=%s | schema=%s | key_slot=%d | attempt=%d | elapsed=%.2fs",
                         active_label,
-                        self.settings.gemini_model,
+                        model_name,
                         schema.__name__,
                         key_idx + 1,
                         attempt + 1,
@@ -174,6 +175,15 @@ class GeminiClient:
                         self._client = client
                         _AQ_STD_FALLBACK_KEYS.add(api_key)
                         tried_std_fallback = True
+                        continue
+
+                    if "NOT_FOUND" in err_str and model_name != "gemini-3.5-flash-lite":
+                        logger.warning(
+                            "Model %s unavailable for key #%d; switching to gemini-3.5-flash-lite.",
+                            model_name,
+                            key_idx + 1,
+                        )
+                        model_name = "gemini-3.5-flash-lite"
                         continue
 
                     logger.warning(
