@@ -1,0 +1,162 @@
+[
+  {
+    "id": "sql-h1",
+    "type": "code_output",
+    "level": "hard",
+    "prompt": "What does this `LEFT JOIN` query return because `o.status = 'paid'` is placed in `WHERE`?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.status = 'paid'\nORDER BY c.name;"
+    },
+    "options": [
+      "[('Asha',), ('Asha',)]",
+      "[('Asha',), ('Ben',), ('Cara',)]",
+      "[('Asha',), ('Cara',)]",
+      "[]"
+    ],
+    "correct_answer": "[('Asha',), ('Asha',)]",
+    "explanation": "`WHERE o.status = 'paid'` discards padded NULL rows (Cara) and Ben's refund, turning the `LEFT JOIN` into an `INNER JOIN`.",
+    "real_world_takeaway": "Always check outer-join queries for right-table predicates accidentally hiding inside `WHERE`.",
+    "wrong_option_reasons": {
+      "[('Asha',), ('Ben',), ('Cara',)]": "Ben and Cara are eliminated because `NULL = 'paid'` and `'refund' = 'paid'` are not true.",
+      "[('Asha',), ('Cara',)]": "Cara's unmatched row has `o.status = NULL`, which fails the `WHERE` clause.",
+      "[]": "Asha has two paid orders that satisfy the condition."
+    },
+    "tags": ["left_join", "where_trap"]
+  },
+  {
+    "id": "sql-h2",
+    "type": "code_output",
+    "level": "hard",
+    "prompt": "Now `o.status = 'paid'` moves into the `ON` clause. What does this query return?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT c.name, COUNT(o.id)\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'\nGROUP BY c.id, c.name\nORDER BY c.id;"
+    },
+    "options": [
+      "[('Asha', 2), ('Ben', 0), ('Cara', 0)]",
+      "[('Asha', 3), ('Ben', 1), ('Cara', 0)]",
+      "[('Asha', 2)]",
+      "[('Asha', 2), ('Ben', 1), ('Cara', 0)]"
+    ],
+    "correct_answer": "[('Asha', 2), ('Ben', 0), ('Cara', 0)]",
+    "explanation": "Filtering inside `ON` filters matching orders BEFORE padding unmatched customers with NULLs, preserving Ben and Cara with `0`.",
+    "real_world_takeaway": "Move right-table conditions to `ON` whenever you want zero-count rows to survive.",
+    "wrong_option_reasons": {
+      "[('Asha', 3), ('Ben', 1), ('Cara', 0)]": "That ignores the `o.status = 'paid'` filter.",
+      "[('Asha', 2)]": "That happens when `o.status = 'paid'` is placed in `WHERE`.",
+      "[('Asha', 2), ('Ben', 1), ('Cara', 0)]": "Ben's order is a `'refund'`, so `COUNT(o.id)` is `0`."
+    },
+    "tags": ["left_join", "on_clause"]
+  },
+  {
+    "id": "sql-h3",
+    "type": "case_study",
+    "level": "hard",
+    "prompt": "Diagnose this slow event-lookup query plan and answer both linked questions.",
+    "scenario": {
+      "industry": "Data",
+      "text": "Before adding an index, SQLite prints `SCAN events` for `SELECT id, kind FROM events WHERE user_id = 42;`. After adding `CREATE INDEX idx_events_user ON events(user_id);`, the plan changes to `SEARCH events USING INDEX idx_events_user (user_id=?)`."
+    },
+    "sub_questions": [
+      {
+        "id": "sql-h3-a",
+        "prompt": "What does `SCAN events` tell you about the unindexed query?",
+        "options": [
+          "The engine reads through the whole `events` table row by row to find matches",
+          "The query automatically cached results in memory",
+          "The table is empty and skipped immediately"
+        ],
+        "correct_answer": "The engine reads through the whole `events` table row by row to find matches",
+        "explanation": "`SCAN events` means a full table scan, whose latency grows linearly with table size."
+      },
+      {
+        "id": "sql-h3-b",
+        "prompt": "What extra step would make this query index-only (avoiding table lookups for `kind`)?",
+        "options": [
+          "Create a covering index on `(user_id, kind)` (since `id` is already the rowid key)",
+          "Remove the `WHERE` clause from the query",
+          "Drop the primary key from `events`"
+        ],
+        "correct_answer": "Create a covering index on `(user_id, kind)` (since `id` is already the rowid key)",
+        "explanation": "A covering index holds every column required by the query so the database never touches base table pages."
+      }
+    ],
+    "explanation": "Query plans turn guesswork into evidence, showing whether filters scan tables or seek efficiently via indexes.",
+    "real_world_takeaway": "Run `EXPLAIN` / `EXPLAIN QUERY PLAN` before guessing why a production query slowed down.",
+    "tags": ["case_study", "explain", "indexing"]
+  },
+  {
+    "id": "sql-h4",
+    "type": "multi_select",
+    "level": "hard",
+    "prompt": "Select ALL reasons a valid B-Tree index might still NOT be used efficiently by a query.",
+    "options": [
+      "Wrapping the indexed column in a function like `LOWER(email) = ...` without a matching expression index",
+      "Using a leading wildcard like `WHERE name LIKE '%son'`",
+      "Querying only the second column of a composite index `(a, b)` with no filter on `a`",
+      "Adding a `LIMIT 10` clause with a matching `ORDER BY` on the indexed column"
+    ],
+    "correct_answers": [
+      "Wrapping the indexed column in a function like `LOWER(email) = ...` without a matching expression index",
+      "Using a leading wildcard like `WHERE name LIKE '%son'`",
+      "Querying only the second column of a composite index `(a, b)` with no filter on `a`"
+    ],
+    "explanation": "Functions on columns, leading wildcards, and skipping leftmost composite keys defeat standard B-Tree prefix lookups.",
+    "real_world_takeaway": "Write sargable (index-friendly) predicates so the query planner can actually use the index you built.",
+    "wrong_option_reasons": {
+      "Adding a `LIMIT 10` clause with a matching `ORDER BY` on the indexed column": "That actually pairs well with a B-Tree index for early termination."
+    },
+    "tags": ["indexing", "sargability"]
+  },
+  {
+    "id": "sql-h5",
+    "type": "bug_fix",
+    "level": "hard",
+    "prompt": "A checkout query runs `WHERE LOWER(email) = 'asha@example.com'` against an indexed `email` column and still performs a full scan. Which change keeps the query index-friendly?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT id FROM customers WHERE LOWER(email) = 'asha@example.com';"
+    },
+    "options": [
+      "Normalize email on write (or create an expression index on `LOWER(email)`) and query matching that exact form",
+      "Replace `=` with `LIKE '%asha@example.com%'`",
+      "Wrap the column twice: `LOWER(TRIM(email))`",
+      "Add `ORDER BY email DESC` to force a scan"
+    ],
+    "correct_answer": "Normalize email on write (or create an expression index on `LOWER(email)`) and query matching that exact form",
+    "explanation": "Either querying a normalized column directly or indexing the exact `LOWER(email)` expression lets the planner seek directly.",
+    "real_world_takeaway": "Align write-time normalization with read-time predicates to keep auth lookups fast.",
+    "wrong_option_reasons": {
+      "Replace `=` with `LIKE '%asha@example.com%'`": "Leading wildcards also force full scans.",
+      "Wrap the column twice: `LOWER(TRIM(email))`": "Adding more functions still defeats a plain column index.",
+      "Add `ORDER BY email DESC` to force a scan": "Ordering does not help match `LOWER(email)`."
+    },
+    "tags": ["bug_fix", "indexing"]
+  },
+  {
+    "id": "sql-h6",
+    "type": "scenario",
+    "level": "hard",
+    "scenario": {
+      "industry": "Finance",
+      "text": "An engineer proposes adding secondary indexes to every single column on a high-write `ledger_entries` table 'just in case someone filters on it later'."
+    },
+    "prompt": "What is the main downside of over-indexing a write-heavy table?",
+    "options": [
+      "Every INSERT, UPDATE, and DELETE must maintain all those indexes, slowing writes and increasing storage",
+      "`SELECT` queries stop returning accurate row counts",
+      "Primary keys are automatically disabled",
+      "SQL transactions can no longer roll back"
+    ],
+    "correct_answer": "Every INSERT, UPDATE, and DELETE must maintain all those indexes, slowing writes and increasing storage",
+    "explanation": "Each index trades read speed for write amplification and storage overhead; index real query patterns, not guesses.",
+    "real_world_takeaway": "Measure slow queries first with query plans before adding secondary indexes.",
+    "wrong_option_reasons": {
+      "`SELECT` queries stop returning accurate row counts": "Indexes do not alter logical query correctness.",
+      "Primary keys are automatically disabled": "Secondary indexes coexist with primary keys.",
+      "SQL transactions can no longer roll back": "Indexes participate safely in ACID transactions."
+    },
+    "tags": ["indexing", "tradeoffs"]
+  }
+]

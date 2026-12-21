@@ -1,0 +1,171 @@
+[
+  {
+    "id": "ml-h1",
+    "type": "case_study",
+    "level": "hard",
+    "prompt": "Audit this customer churn prediction pipeline and answer all three linked questions.",
+    "scenario": {
+      "industry": "E-commerce",
+      "text": "An ML pipeline predicts whether a subscriber will cancel next month. It pulls `days_since_last_login`, `ticket_count_30d`, and `cancellation_email_sent_at` (non-null once a user triggers cancellation). It then performs a random 80/20 row split across two years of weekly snapshots, where the same user appears in multiple weeks."
+    },
+    "sub_questions": [
+      {
+        "id": "ml-h1-a",
+        "prompt": "Which column is direct target leakage?",
+        "options": [
+          "`cancellation_email_sent_at`",
+          "`days_since_last_login`",
+          "`ticket_count_30d`"
+        ],
+        "correct_answer": "`cancellation_email_sent_at`",
+        "explanation": "That timestamp is only populated after the cancellation decision has already occurred."
+      },
+      {
+        "id": "ml-h1-b",
+        "prompt": "Why does a random 80/20 row split over weekly user snapshots inflate validation scores?",
+        "options": [
+          "The same user and future weeks appear in both train and test, letting the model memorize user history",
+          "Random splits cannot preserve column data types",
+          "80/20 splits always create equal numbers of positives and negatives"
+        ],
+        "correct_answer": "The same user and future weeks appear in both train and test, letting the model memorize user history",
+        "explanation": "Temporal and entity overlap leaks both future information and user identity across train/test boundaries."
+      },
+      {
+        "id": "ml-h1-c",
+        "prompt": "Which split strategy mirrors real deployment most faithfully?",
+        "options": [
+          "A chronological split (earlier months for train, later months for test) with leakage columns removed",
+          "Randomly duplicate positive rows before splitting",
+          "Evaluate on the same week used for training"
+        ],
+        "correct_answer": "A chronological split (earlier months for train, later months for test) with leakage columns removed",
+        "explanation": "Training on the past and evaluating on unseen future periods mirrors how the model runs in production."
+      }
+    ],
+    "explanation": "Real-world ML pipelines fail silently when post-outcome features or leaky random splits inflate offline scores.",
+    "real_world_takeaway": "Audit both feature timestamps (prediction-time availability) and split axes (time + entity grouping).",
+    "tags": ["case_study", "leakage", "splits"]
+  },
+  {
+    "id": "ml-h2",
+    "type": "multi_select",
+    "level": "hard",
+    "prompt": "Select ALL practices that directly reduce overfitting (high variance) without introducing leakage.",
+    "options": [
+      "Collect more representative training data",
+      "Strengthen regularization (e.g., L2 penalty, pruning, or early stopping on validation loss)",
+      "Reduce unnecessary model complexity or noisy features",
+      "Fit a `StandardScaler` on the combined train + test dataset"
+    ],
+    "correct_answers": [
+      "Collect more representative training data",
+      "Strengthen regularization (e.g., L2 penalty, pruning, or early stopping on validation loss)",
+      "Reduce unnecessary model complexity or noisy features"
+    ],
+    "explanation": "More data, regularization, and simpler feature/model capacity curb memorization cleanly. Scaling on combined train + test causes leakage.",
+    "real_world_takeaway": "Treat variance reduction and leakage prevention as separate, non-negotiable engineering checks.",
+    "wrong_option_reasons": {
+      "Fit a `StandardScaler` on the combined train + test dataset": "That leaks test distribution statistics into training."
+    },
+    "tags": ["overfitting", "regularization"]
+  },
+  {
+    "id": "ml-h3",
+    "type": "scenario",
+    "level": "hard",
+    "scenario": {
+      "industry": "Finance",
+      "text": "A fraud model outputs calibrated probabilities between 0 and 1. Lowering the alert threshold from 0.8 to 0.4 catches more real fraud, but the manual review team notices their queue grows substantially with legitimate charges."
+    },
+    "prompt": "What trade-off happened when lowering the decision threshold?",
+    "options": [
+      "Recall increased (fewer missed fraud cases) while precision decreased (more false alarms)",
+      "Precision increased while recall dropped to zero",
+      "Model training weights changed automatically",
+      "Both false positives and false negatives vanished"
+    ],
+    "correct_answer": "Recall increased (fewer missed fraud cases) while precision decreased (more false alarms)",
+    "explanation": "Lowering the threshold flags more positives, catching more true fraud (higher recall) along with more false positives (lower precision).",
+    "real_world_takeaway": "Choosing a threshold is a business/operational cost decision, not just a model architecture decision.",
+    "wrong_option_reasons": {
+      "Precision increased while recall dropped to zero": "Raising the threshold moves in the opposite direction (higher precision, lower recall).",
+      "Model training weights changed automatically": "Threshold changes affect post-processing decisions, not fitted weights.",
+      "Both false positives and false negatives vanished": "Changing a threshold trades one error type against the other."
+    },
+    "tags": ["thresholds", "tradeoffs"]
+  },
+  {
+    "id": "ml-h4",
+    "type": "bug_fix",
+    "level": "hard",
+    "prompt": "A cross-validation script oversamples the minority class globally BEFORE calling `cross_val_score`. Why is this buggy, and which fix is sound?",
+    "code": {
+      "language": "python",
+      "source": "X_res, y_res = oversample(X, y)\nscores = cross_val_score(model, X_res, y_res, cv=5)"
+    },
+    "options": [
+      "Duplicated minority samples appear across both train and val folds; oversample inside each training fold only",
+      "Use `cv=20` while keeping global oversampling first",
+      "Oversample the majority class instead before splitting",
+      "Shuffle `X_res` twice after global oversampling"
+    ],
+    "correct_answer": "Duplicated minority samples appear across both train and val folds; oversample inside each training fold only",
+    "explanation": "When duplicates land in both train and validation folds, the model is graded on memorized copies instead of unseen minority rows.",
+    "real_world_takeaway": "Any resampling, imputation, or scaling step must live inside the CV fold pipeline.",
+    "wrong_option_reasons": {
+      "Use `cv=20` while keeping global oversampling first": "More folds do not prevent duplicates from crossing fold boundaries.",
+      "Oversample the majority class instead before splitting": "Global resampling before splitting still leaks copies into validation.",
+      "Shuffle `X_res` twice after global oversampling": "Shuffling preserves duplicates across folds."
+    },
+    "tags": ["bug_fix", "cross_validation", "leakage"]
+  },
+  {
+    "id": "ml-h5",
+    "type": "multi_select",
+    "level": "hard",
+    "prompt": "Select ALL reasons to build a simple baseline (e.g., majority class or logistic regression) BEFORE training a complex ensemble or deep model.",
+    "options": [
+      "Verifies the end-to-end data split, label alignment, and metric code work properly",
+      "Provides a measurable floor to judge whether extra complexity is worthwhile",
+      "Helps reveal obvious data leakage early if the baseline scores suspiciously near perfection",
+      "Guarantees a linear model will always outperform every non-linear model"
+    ],
+    "correct_answers": [
+      "Verifies the end-to-end data split, label alignment, and metric code work properly",
+      "Provides a measurable floor to judge whether extra complexity is worthwhile",
+      "Helps reveal obvious data leakage early if the baseline scores suspiciously near perfection"
+    ],
+    "explanation": "Simple baselines catch bugs/leakage early and anchor cost-vs-value decisions for heavier models.",
+    "real_world_takeaway": "Fast honest baselines prevent wasting weeks tuning complex models on broken pipelines.",
+    "wrong_option_reasons": {
+      "Guarantees a linear model will always outperform every non-linear model": "Non-linear interactions often require richer models once baselines are established."
+    },
+    "tags": ["baselines", "discipline"]
+  },
+  {
+    "id": "ml-h6",
+    "type": "scenario",
+    "level": "hard",
+    "scenario": {
+      "industry": "Healthcare",
+      "text": "A model trained on records from Hospital A is evaluated on unseen patients from Hospital B and drops sharply in performance, even though its random holdout score inside Hospital A was strong."
+    },
+    "prompt": "What is the most likely root cause?",
+    "options": [
+      "Distribution shift across sites (different equipment, coding habits, or patient mix) not reflected in random same-hospital splits",
+      "Validation scores are always fixed constants regardless of data source",
+      "Hospital B data contains too many rows to score accurately",
+      "Python's random seed was left unset during inference"
+    ],
+    "correct_answer": "Distribution shift across sites (different equipment, coding habits, or patient mix) not reflected in random same-hospital splits",
+    "explanation": "Same-site random splits test in-distribution interpolation, whereas deploying at a new site introduces domain shift.",
+    "real_world_takeaway": "Use group-based splits (by site, customer, or device) when deployment targets new groups.",
+    "wrong_option_reasons": {
+      "Validation scores are always fixed constants regardless of data source": "Real performance shifts whenever input distributions change.",
+      "Hospital B data contains too many rows to score accurately": "Sample count does not degrade expected model accuracy.",
+      "Python's random seed was left unset during inference": "Standard inference on a fitted model is deterministic."
+    },
+    "tags": ["generalization", "distribution_shift"]
+  }
+]

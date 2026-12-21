@@ -1,0 +1,132 @@
+{
+  "topic": {
+    "topic_id": "ml-basics",
+    "name": "Machine Learning Basics",
+    "subject": "Machine Learning",
+    "description": "Train/test splits, overfitting, evaluation metrics for imbalanced data, and catching data leakage.",
+    "difficulty": 3,
+    "where_used": "Fraud screening, churn prediction, medical triage support, search ranking, and demand forecasting."
+  },
+  "real_world": [
+    {
+      "industry": "Finance",
+      "role": "Risk ML Engineer",
+      "scenario_title": "Evaluating Rare Fraud Detection",
+      "how_concept_is_used": "When fraud is rare, predicting 'not fraud' for every transaction yields high accuracy while catching zero real fraud. Precision, recall, and PR-AUC expose that failure.",
+      "example": "y_true = [0]*95 + [1]*5\ny_pred = [0]*100\n# acc=0.95, tp=0",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "Healthcare",
+      "role": "Applied Scientist",
+      "scenario_title": "Choosing Recall vs Precision",
+      "how_concept_is_used": "Missing a positive screening case (false negative) can carry higher cost than a follow-up check (false positive), so teams track recall closely.",
+      "example": "recall = tp / (tp + fn)  # 3 / (3 + 2) = 0.60",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "E-commerce",
+      "role": "Data Scientist",
+      "scenario_title": "Preventing Scaler Leakage",
+      "how_concept_is_used": "Fitting StandardScaler on train+test before splitting leaks test distribution info into training; Pipeline.fit() isolates it cleanly.",
+      "example": "pipe = Pipeline([('scale', StandardScaler()), ('clf', LogisticRegression())])",
+      "level_hint": "hard"
+    },
+    {
+      "industry": "Web",
+      "role": "ML Engineer",
+      "scenario_title": "Time-Aware Churn Splits",
+      "how_concept_is_used": "Random shuffling lets future user events leak into predicting past churn; chronological splits mirror real deployment.",
+      "example": "train = df[df['date'] < '2026-07-01']\ntest = df[df['date'] >= '2026-07-01']",
+      "level_hint": "hard"
+    },
+    {
+      "industry": "Data",
+      "role": "Forecasting Analyst",
+      "scenario_title": "Diagnosing Overfitting Quickly",
+      "how_concept_is_used": "Comparing training loss against validation loss separates memorization (high variance) from under-capacity (high bias).",
+      "example": "train_err = 0.02, val_err = 0.31  # high variance",
+      "level_hint": "intermediate"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "ml-ch-b1",
+        "title": "Expose the accuracy trap in Python",
+        "goal": "Compute accuracy and true positives for a constant-zero classifier on an imbalanced toy array.",
+        "target_minutes": "8 min",
+        "starter_code": "y_true = [0]*95 + [1]*5\ny_pred = [0]*100\nacc = sum(t == p for t, p in zip(y_true, y_pred)) / len(y_true)\ntp = sum(t == 1 and p == 1 for t, p in zip(y_true, y_pred))\nprint(f\"acc={acc:.2f}, tp={tp}\")",
+        "language": "python",
+        "checklist": [
+          "Run the script and observe acc=0.95 with tp=0",
+          "Explain in one sentence why accuracy alone misleads here"
+        ]
+      },
+      {
+        "id": "ml-ch-b2",
+        "title": "Document your train/test split plan",
+        "goal": "Write down which columns are features (X), which is the target (y), and why the test set stays untouched until final evaluation.",
+        "target_minutes": "8 min",
+        "starter_code": "# Feature columns (available at prediction time):\nX_cols = []\n# Target column:\ny_col = ''\n# Rule: never fit scalers or encoders on the test split",
+        "language": "python",
+        "checklist": [
+          "Exclude any post-outcome fields from X_cols",
+          "Keep the test split separate from tuning decisions"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "ml-ch-i1",
+        "title": "Calculate precision, recall, and F1",
+        "goal": "Compute precision, recall, and F1 from confusion matrix counts TP=3, FP=1, FN=2.",
+        "target_minutes": "10 min",
+        "starter_code": "tp, fp, fn = 3, 1, 2\nprec = tp / (tp + fp)\nrec = tp / (tp + fn)\nf1 = 2 * prec * rec / (prec + rec)\nprint(f\"precision={prec:.2f}, recall={rec:.2f}, f1={f1:.2f}\")",
+        "language": "python",
+        "checklist": [
+          "Confirm precision=0.75, recall=0.60, f1=0.67",
+          "Note which metric drops when false negatives increase"
+        ]
+      },
+      {
+        "id": "ml-ch-i2",
+        "title": "Sketch a leakage-free Pipeline",
+        "goal": "Arrange imputation, scaling, and model training inside a single ordered pipeline checklist.",
+        "target_minutes": "12 min",
+        "starter_code": "# Step 1: Split data (chronological if time-ordered)\n# Step 2: Fit imputer + scaler on X_train ONLY\n# Step 3: Transform X_train and X_test\n# Step 4: Fit model on transformed X_train",
+        "language": "python",
+        "checklist": [
+          "Splitting occurs strictly before preprocessing",
+          "Test data only calls .transform(), never .fit()"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "ml-ch-h1",
+        "title": "Audit a feature list for target leakage",
+        "goal": "Flag which features in a churn dataset would NOT exist at prediction time and explain how each leaks the label.",
+        "target_minutes": "15 min",
+        "starter_code": "features = [\n    'days_since_last_login',\n    'support_tickets_30d',\n    'cancellation_email_sent_at',  # suspicious?\n    'refund_issued_flag'           # suspicious?\n]",
+        "language": "python",
+        "checklist": [
+          "Identify both post-decision leakage columns",
+          "Propose a cutoff timestamp (snapshot date) for every feature"
+        ]
+      },
+      {
+        "id": "ml-ch-h2",
+        "title": "Design a threshold & metric spec",
+        "goal": "Write a brief evaluation spec comparing false-positive review cost vs missed-fraud cost for choosing a decision threshold.",
+        "target_minutes": "15 min",
+        "starter_code": "# 1. Primary metric:\n# 2. Secondary guardrail metric:\n# 3. Split strategy (random vs time vs group):\n# 4. Baseline to beat (simple heuristic):",
+        "language": "python",
+        "checklist": [
+          "Justify why a constant baseline is included",
+          "Explain how decision threshold moves precision vs recall"
+        ]
+      }
+    ]
+  }
+}

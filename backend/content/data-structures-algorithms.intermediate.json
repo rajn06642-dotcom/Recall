@@ -1,0 +1,22 @@
+[
+  {
+    "id": "dsa-i1",
+    "type": "mcq",
+    "level": "intermediate",
+    "prompt": "Which data structure is best suited for Breadth-First Search (BFS) on a graph?",
+    "options": [
+      "Queue (FIFO)",
+      "Stack (LIFO)",
+      "Min-Heap only",
+      "Singly linked list tail scan"
+    ],
+    "correct_answer": "Queue (FIFO)",
+    "explanation": "BFS explores neighbors level-by-level in First-In-First-Out order.",
+    "real_world_takeaway": "Use `collections.deque` in Python for O(1) `popleft()`.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "bfs",
+      "queue"
+    ]
+  }
+]

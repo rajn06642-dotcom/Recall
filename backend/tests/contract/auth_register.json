@@ -1,0 +1,8 @@
+{
+  "token": "demo-jwt-knowledgepulse-local-fixture",
+  "student": {
+    "id": "demo-student-01",
+    "name": "Aarav Patel",
+    "email": "demo@knowledgepulse.ai"
+  }
+}

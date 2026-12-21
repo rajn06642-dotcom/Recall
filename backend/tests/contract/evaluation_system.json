@@ -1,0 +1,14 @@
+{
+  "status": "ok",
+  "db_ok": true,
+  "llm_provider": "gemini",
+  "gemini_model": "gemini-2.5-flash",
+  "model_loaded": true,
+  "quiz_validation_summary": {
+    "total_seed_questions": 72,
+    "valid_questions": 72,
+    "invalid_questions": 0,
+    "duplicate_prompts": 0,
+    "single_correct_check_passed": true
+  }
+}

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "ml-b1",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "What does this check print for a classifier that always predicts `0`?",
+    "code": {
+      "language": "python",
+      "source": "y_true = [0]*95 + [1]*5\ny_pred = [0]*100\nacc = sum(t == p for t, p in zip(y_true, y_pred)) / len(y_true)\ntp = sum(t == 1 and p == 1 for t, p in zip(y_true, y_pred))\nprint(f\"acc={acc:.2f}, tp={tp}\")"
+    },
+    "hint": "Every `0` label matches the constant prediction, while none of the `1` labels do.",
+    "options": [
+      "acc=0.95, tp=0",
+      "acc=0.05, tp=5",
+      "acc=0.50, tp=2",
+      "acc=0.95, tp=5"
+    ],
+    "correct_answer": "acc=0.95, tp=0",
+    "explanation": "It gets all 95 negative examples right (`0.95` accuracy) while detecting zero positive cases (`tp=0`).",
+    "real_world_takeaway": "High accuracy on rare events (fraud, defects, disease) can mask a completely useless model.",
+    "wrong_option_reasons": {
+      "acc=0.05, tp=5": "The model predicted `0` for every row, so it cannot have 5 true positives.",
+      "acc=0.50, tp=2": "There are 95 matching zeros out of 100 rows.",
+      "acc=0.95, tp=5": "Predicting `0` always catches zero of the positive (`1`) cases."
+    },
+    "tags": ["metrics", "imbalance"]
+  },
+  {
+    "id": "ml-b2",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Why do we hold out a separate test set that is never used during training?",
+    "hint": "Think about how we check generalization to new unseen examples.",
+    "options": [
+      "To estimate how well the model generalizes to unseen data",
+      "To make the training loop run twice as fast",
+      "To eliminate the need for clean labels",
+      "To increase the size of the training dataset"
+    ],
+    "correct_answer": "To estimate how well the model generalizes to unseen data",
+    "explanation": "Evaluating on data the model has not trained on reveals whether it learned general patterns or memorized examples.",
+    "real_world_takeaway": "Production teams lock test sets away from tuning to keep evaluation honest.",
+    "wrong_option_reasons": {
+      "To make the training loop run twice as fast": "Speed is a side effect of fewer training rows, not the purpose of hold-out evaluation.",
+      "To eliminate the need for clean labels": "Noisy test labels produce unreliable metrics.",
+      "To increase the size of the training dataset": "Holding out rows slightly reduces training size."
+    },
+    "tags": ["splits", "generalization"]
+  },
+  {
+    "id": "ml-b3",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "A model scores very low error on training data but much higher error on unseen validation data. What is this called?",
+    "hint": "The model memorized quirks instead of general patterns.",
+    "options": ["Overfitting", "Underfitting", "Data normalization", "Batching"],
+    "correct_answer": "Overfitting",
+    "explanation": "Overfitting happens when a model fits training noise too closely and generalizes poorly to new inputs.",
+    "real_world_takeaway": "Always compare train and validation metrics side by side before shipping a model.",
+    "wrong_option_reasons": {
+      "Underfitting": "Underfitting shows high error on BOTH training and validation data.",
+      "Data normalization": "Normalization rescales features; it is not an error regime.",
+      "Batching": "Batching groups examples during optimization."
+    },
+    "tags": ["overfitting", "variance"]
+  },
+  {
+    "id": "ml-b4",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "In binary classification, a **False Negative** occurs when:",
+    "hint": "The prediction is negative, and it was wrong.",
+    "options": [
+      "The true label is positive, but the model predicted negative",
+      "The true label is negative, but the model predicted positive",
+      "Both the true label and prediction are positive",
+      "Both the true label and prediction are negative"
+    ],
+    "correct_answer": "The true label is positive, but the model predicted negative",
+    "explanation": "A false negative misses an actual positive event (e.g., failing to flag a fraudulent charge).",
+    "real_world_takeaway": "Understanding FN vs FP connects ML metrics directly to business or safety costs.",
+    "wrong_option_reasons": {
+      "The true label is negative, but the model predicted positive": "That is a False Positive (false alarm).",
+      "Both the true label and prediction are positive": "That is a True Positive.",
+      "Both the true label and prediction are negative": "That is a True Negative."
+    },
+    "tags": ["confusion_matrix", "basics"]
+  },
+  {
+    "id": "ml-b5",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which description best defines **data leakage**?",
+    "hint": "Information sneaks in that would not exist when predicting in reality.",
+    "options": [
+      "Training uses information from the test set or future outcomes unavailable at prediction time",
+      "Deleting unused columns before training starts",
+      "Training a simpler baseline model first",
+      "Saving model weights to disk after evaluation"
+    ],
+    "correct_answer": "Training uses information from the test set or future outcomes unavailable at prediction time",
+    "explanation": "Leakage creates artificially inflated evaluation scores that collapse in real deployment.",
+    "real_world_takeaway": "Always ask: 'Would I genuinely know this feature value at the moment I make the prediction?'",
+    "wrong_option_reasons": {
+      "Deleting unused columns before training starts": "Feature cleanup does not leak future or test information.",
+      "Training a simpler baseline model first": "Baselines are a best practice for honest comparison.",
+      "Saving model weights to disk after evaluation": "Model serialization happens after training and evaluation."
+    },
+    "tags": ["leakage", "evaluation"]
+  },
+  {
+    "id": "ml-b6",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which metric specifically answers: 'Out of all truly positive items, what fraction did the model catch?'",
+    "hint": "It divides TP by (TP + FN).",
+    "options": ["Recall", "Precision", "Specificity", "Training loss"],
+    "correct_answer": "Recall",
+    "explanation": "Recall = `TP / (TP + FN)` measures coverage of actual positive cases.",
+    "real_world_takeaway": "Prioritize recall monitoring when missing a true event is costly (e.g., critical defect detection).",
+    "wrong_option_reasons": {
+      "Precision": "Precision = `TP / (TP + FP)` checks how accurate positive alerts are.",
+      "Specificity": "Specificity measures coverage of actual negatives (`TN / (TN + FP)`).",
+      "Training loss": "Loss optimizes parameters on the training split, not positive recall."
+    },
+    "tags": ["metrics", "recall"]
+  }
+]

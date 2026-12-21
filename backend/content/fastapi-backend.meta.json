@@ -1,0 +1,80 @@
+{
+  "topic": {
+    "topic_id": "fastapi-backend",
+    "name": "REST APIs & FastAPI Systems",
+    "subject": "Backend Engineering",
+    "description": "Pydantic validation, dependency injection, JWT authentication, status codes, and async endpoints.",
+    "difficulty": 3,
+    "where_used": "ML/LLM serving APIs, SaaS backends, microservice gateways, and webhook processors."
+  },
+  "real_world": [
+    {
+      "industry": "SaaS",
+      "role": "Backend Engineer",
+      "scenario_title": "Request Schema Validation",
+      "how_concept_is_used": "FastAPI + Pydantic rejects malformed payloads with HTTP 422 before business logic runs.",
+      "example": "class QuizRequest(BaseModel): count: int = Field(..., ge=1, le=10)",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "FinTech",
+      "role": "API Security Engineer",
+      "scenario_title": "Ownership Checks on Student Routes",
+      "how_concept_is_used": "JWT dependencies decode the caller identity and return 403 Forbidden if accessing another user's ID.",
+      "example": "if path_id != current_user['id']: raise HTTPException(403)",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "AI Infra",
+      "role": "Platform Engineer",
+      "scenario_title": "Graceful Timeout & Fallback Handling",
+      "how_concept_is_used": "Upstream LLM calls use explicit timeouts and structured error boundaries so API workers stay responsive.",
+      "example": "try: return call_llm() except TimeoutError: return fallback()",
+      "level_hint": "hard"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "fa-ch-b1",
+        "title": "Define a validated Pydantic request model",
+        "goal": "Create a model requiring a non-empty `topic_id` and `daily_minutes` between 5 and 240.",
+        "target_minutes": "8 min",
+        "starter_code": "from pydantic import BaseModel, Field\n\nclass PlanInput(BaseModel):\n    pass",
+        "language": "python",
+        "checklist": [
+          "Use Field(..., min_length=1)",
+          "Clamp daily_minutes with ge=5, le=240"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "fa-ch-i1",
+        "title": "Enforce route ownership check",
+        "goal": "Raise HTTPException(403) when the JWT subject differs from the requested resource owner.",
+        "target_minutes": "10 min",
+        "starter_code": "from fastapi import HTTPException\n\ndef ensure_owner(path_id: str, token_sub: str) -> None:\n    pass",
+        "language": "python",
+        "checklist": [
+          "Compare path_id != token_sub",
+          "Raise status_code=403"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "fa-ch-h1",
+        "title": "Design an idempotent POST handler",
+        "goal": "Prevent duplicate database inserts when a client retries the same request with an idempotency key.",
+        "target_minutes": "15 min",
+        "starter_code": "seen_keys = {}\ndef handle_submit(idem_key: str, payload: dict) -> dict:\n    pass",
+        "language": "python",
+        "checklist": [
+          "Return cached response if idem_key exists",
+          "Store result only after validation"
+        ]
+      }
+    ]
+  }
+}

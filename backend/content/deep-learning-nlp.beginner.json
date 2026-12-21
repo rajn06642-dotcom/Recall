@@ -1,0 +1,21 @@
+[
+  {
+    "id": "dl-b1",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "What does a text embedding represent in modern NLP?",
+    "options": [
+      "A dense numerical vector capturing semantic meaning",
+      "An encrypted password hash",
+      "A SQL primary key",
+      "A compressed ZIP archive"
+    ],
+    "correct_answer": "A dense numerical vector capturing semantic meaning",
+    "explanation": "Texts with similar meaning map to nearby points in embedding space.",
+    "real_world_takeaway": "Embeddings power semantic search and RAG retrieval.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "embeddings"
+    ]
+  }
+]

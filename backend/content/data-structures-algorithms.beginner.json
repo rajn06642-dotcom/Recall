@@ -1,0 +1,22 @@
+[
+  {
+    "id": "dsa-b1",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "What is the average time complexity of checking `key in my_dict` in Python?",
+    "options": [
+      "O(1)",
+      "O(n)",
+      "O(log n)",
+      "O(n^2)"
+    ],
+    "correct_answer": "O(1)",
+    "explanation": "Dictionaries use hash tables, giving constant average-case lookup time.",
+    "real_world_takeaway": "Replacing linear list scans with a set/dict turns O(n^2) bottlenecks into O(n).",
+    "wrong_option_reasons": {},
+    "tags": [
+      "hash-map",
+      "big-o"
+    ]
+  }
+]

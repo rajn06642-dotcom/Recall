@@ -1,0 +1,27 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      PORT: "8000"
+      DATABASE_PATH: /app/data/retention.db
+      ML_MODEL_PATH: /app/ml/artifacts/model.joblib
+      ML_METRICS_PATH: /app/ml/artifacts/metrics.json
+      ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      SEED_DEMO_DATA: "true"
+    volumes:
+      - ./data:/app/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend

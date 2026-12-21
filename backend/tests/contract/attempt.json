@@ -1,0 +1,65 @@
+{
+  "attempt_id": "att-sample-01",
+  "topic_id": "python-fundamentals",
+  "topic_name": "Python Fundamentals",
+  "level": "beginner",
+  "correct_answers": 5,
+  "total_questions": 6,
+  "accuracy": 83,
+  "hints_used_count": 0,
+  "review": [
+    {
+      "id": "py-b1",
+      "type": "code_output",
+      "prompt": "What does this Python snippet print?",
+      "correct": true,
+      "your_answer": "general",
+      "correct_answer": "general",
+      "explanation": "`dict.get(key, default)` safely returns the fallback value `'general'` when `'team'` is absent.",
+      "real_world_takeaway": "API clients use `.get()` with sensible defaults when optional JSON fields may be omitted.",
+      "wrong_option_reasons": {
+        "None": "`None` is returned only when no default second argument is supplied.",
+        "KeyError": "Bracket lookup (`user['team']`) raises `KeyError`, whereas `.get()` does not.",
+        "analyst": "`'analyst'` is the value for `'role'`, not `'team'`."
+      }
+    }
+  ],
+  "prediction": {
+    "risk": "low",
+    "probability": 0.22,
+    "retention_estimate": 78
+  },
+  "previous_prediction": {
+    "risk": "medium",
+    "probability": 0.45,
+    "retention_estimate": 55
+  },
+  "level_progress": 83,
+  "unlock_threshold": 70,
+  "unlocked_levels": [
+    "intermediate"
+  ],
+  "next_level_recommendation": {
+    "recommended_level": "intermediate",
+    "action": "advance",
+    "reason": "Rule-based recommendation: you met the 70% rule — try Intermediate next."
+  },
+  "real_world_highlights": [
+    {
+      "industry": "Web",
+      "role": "Backend Engineer",
+      "scenario_title": "Parsing JSON API Payloads",
+      "how_concept_is_used": "Python dictionaries map directly to JSON objects returned by web APIs; using .get() avoids KeyError when optional fields are omitted.",
+      "example": "user.get(\"team\", \"general\")  # -> \"general\"",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "E-commerce",
+      "role": "Platform Developer",
+      "scenario_title": "Tagging Cart & Catalog Items",
+      "how_concept_is_used": "Default function parameters must be immutable or None so items from one customer request never leak into another.",
+      "example": "def add_tag(tag, tags=None):\n    tags = [] if tags is None else tags\n    tags.append(tag)\n    return tags",
+      "level_hint": "intermediate"
+    }
+  ]
+}

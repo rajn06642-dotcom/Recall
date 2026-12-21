@@ -1,0 +1,144 @@
+[
+  {
+    "id": "sql-i1",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "With customers Asha(1), Ben(2), Cara(3) and orders for Asha (3 orders), Ben (1 order), Cara (0 orders), what does this query return?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT c.name, COUNT(o.id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id, c.name\nORDER BY c.id;"
+    },
+    "hint": "`COUNT(o.id)` ignores `NULL` order IDs for customers with no orders.",
+    "options": [
+      "[('Asha', 3), ('Ben', 1), ('Cara', 0)]",
+      "[('Asha', 3), ('Ben', 1), ('Cara', 1)]",
+      "[('Asha', 3), ('Ben', 1)]",
+      "[('Asha', 1), ('Ben', 1), ('Cara', 0)]"
+    ],
+    "correct_answer": "[('Asha', 3), ('Ben', 1), ('Cara', 0)]",
+    "explanation": "`LEFT JOIN` retains Cara with `o.id = NULL`, and `COUNT(o.id)` counts non-null matches so Cara gets `0`.",
+    "real_world_takeaway": "Use `COUNT(right_table.id)`, never `COUNT(*)`, when counting optional child records after a `LEFT JOIN`.",
+    "wrong_option_reasons": {
+      "[('Asha', 3), ('Ben', 1), ('Cara', 1)]": "That happens if you mistakenly use `COUNT(*)` instead of `COUNT(o.id)`.",
+      "[('Asha', 3), ('Ben', 1)]": "That corresponds to `INNER JOIN`, which drops Cara.",
+      "[('Asha', 1), ('Ben', 1), ('Cara', 0)]": "Asha has 3 orders in the table, not 1."
+    },
+    "tags": ["left_join", "group_by"]
+  },
+  {
+    "id": "sql-i2",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "Orders are `(10,1,50,'paid')`, `(11,1,30,'paid')`, `(12,2,100,'refund')`, `(13,1,20,'pending')`. What does this return?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT customer_id, SUM(amount) AS paid_total\nFROM orders\nWHERE status = 'paid'\nGROUP BY customer_id\nHAVING SUM(amount) > 60;"
+    },
+    "options": ["[(1, 80)]", "[(1, 100)]", "[(1, 80), (2, 100)]", "[]"],
+    "correct_answer": "[(1, 80)]",
+    "explanation": "Only paid orders enter grouping: customer 1 sums `50 + 30 = 80` (> 60), while customer 2's refund is excluded by `WHERE`.",
+    "real_world_takeaway": "Combine `WHERE` (row status) with `HAVING` (group threshold) for accurate financial cohort queries.",
+    "wrong_option_reasons": {
+      "[(1, 100)]": "That mistakenly includes the `'pending'` order of `20`.",
+      "[(1, 80), (2, 100)]": "Customer 2's order has status `'refund'`, removed by `WHERE`.",
+      "[]": "Customer 1's paid total (`80`) exceeds `60`."
+    },
+    "tags": ["where", "having", "group_by"]
+  },
+  {
+    "id": "sql-i3",
+    "type": "bug_fix",
+    "level": "intermediate",
+    "prompt": "A report intends to show ALL customers with their count of orders (including `0`), but customers with no orders disappear and the query shows `1` if swapped to `COUNT(*)`. Which version is correct?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT c.name, COUNT(*)\nFROM customers c\nINNER JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id, c.name;"
+    },
+    "options": [
+      "Change to `LEFT JOIN` and `COUNT(o.id)`",
+      "Keep `INNER JOIN` and change to `COUNT(c.id)`",
+      "Change to `LEFT JOIN` and keep `COUNT(*)`",
+      "Remove `GROUP BY` completely"
+    ],
+    "correct_answer": "Change to `LEFT JOIN` and `COUNT(o.id)`",
+    "explanation": "`LEFT JOIN` preserves unmatched customers, and `COUNT(o.id)` reports `0` when no order matched.",
+    "real_world_takeaway": "Counting unmatched rows accurately is one of the most frequent reporting bug fixes in SQL apps.",
+    "wrong_option_reasons": {
+      "Keep `INNER JOIN` and change to `COUNT(c.id)`": "`INNER JOIN` still removes customers with zero orders.",
+      "Change to `LEFT JOIN` and keep `COUNT(*)`": "`COUNT(*)` counts the padded NULL join row as `1` instead of `0`.",
+      "Remove `GROUP BY` completely": "Aggregating alongside `c.name` requires grouping by customer."
+    },
+    "tags": ["bug_fix", "left_join"]
+  },
+  {
+    "id": "sql-i4",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What rows are returned by this query on the same `customers` and `orders` tables?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT c.name, o.amount\nFROM customers c\nINNER JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'\nORDER BY o.id;"
+    },
+    "options": [
+      "[('Asha', 50), ('Asha', 30)]",
+      "[('Asha', 50), ('Asha', 30), ('Asha', 20)]",
+      "[('Asha', 50), ('Asha', 30), ('Ben', 100)]",
+      "[('Asha', 80)]"
+    ],
+    "correct_answer": "[('Asha', 50), ('Asha', 30)]",
+    "explanation": "Only orders `10` (50, paid) and `11` (30, paid) satisfy both the join key and `o.status = 'paid'`.",
+    "real_world_takeaway": "`INNER JOIN` returns one output row per matching child row unless aggregated with `GROUP BY`.",
+    "wrong_option_reasons": {
+      "[('Asha', 50), ('Asha', 30), ('Asha', 20)]": "Order `13` (20) has status `'pending'`, excluded by the join condition.",
+      "[('Asha', 50), ('Asha', 30), ('Ben', 100)]": "Order `12` (100) has status `'refund'`.",
+      "[('Asha', 80)]": "There is no `GROUP BY` or `SUM(amount)` in this query."
+    },
+    "tags": ["inner_join", "filtering"]
+  },
+  {
+    "id": "sql-i5",
+    "type": "scenario",
+    "level": "intermediate",
+    "scenario": {
+      "industry": "Web",
+      "text": "An admin API paginates orders using `SELECT id, total FROM orders ORDER BY created_at DESC LIMIT 20 OFFSET 40;`. During peak traffic, users sometimes see a duplicate order or skip one between page 2 and page 3."
+    },
+    "prompt": "Why does this pagination anomaly happen?",
+    "options": [
+      "New rows inserted between page requests shift offsets, and tied `created_at` values lack a unique tie-breaker",
+      "`LIMIT` ignores `ORDER BY` whenever `OFFSET` is greater than 20",
+      "SQL drops every 20th row automatically for memory savings",
+      "`DESC` sorting randomly shuffles matching rows"
+    ],
+    "correct_answer": "New rows inserted between page requests shift offsets, and tied `created_at` values lack a unique tie-breaker",
+    "explanation": "Offset pagination drifts when rows are inserted mid-scroll; adding a tie-breaker (`id DESC`) or using cursor/keyset pagination fixes it.",
+    "real_world_takeaway": "Keyset pagination (`WHERE created_at < ?`) stays fast and consistent on live feeds.",
+    "wrong_option_reasons": {
+      "`LIMIT` ignores `ORDER BY` whenever `OFFSET` is greater than 20": "SQL applies `ORDER BY` before slicing `LIMIT/OFFSET`.",
+      "SQL drops every 20th row automatically for memory savings": "Databases do not skip rows arbitrarily.",
+      "`DESC` sorting randomly shuffles matching rows": "Only tied sort keys have non-deterministic order."
+    },
+    "tags": ["pagination", "ordering"]
+  },
+  {
+    "id": "sql-i6",
+    "type": "mcq",
+    "level": "intermediate",
+    "prompt": "Which composite index on `(tenant_id, created_at)` best accelerates `WHERE tenant_id = 7 AND created_at >= '2026-12-01'`?",
+    "options": [
+      "INDEX (tenant_id, created_at)",
+      "INDEX (created_at, tenant_id) alone without tenant prefix",
+      "INDEX (note) on a free-text column",
+      "No index is helpful for equality + range filters"
+    ],
+    "correct_answer": "INDEX (tenant_id, created_at)",
+    "explanation": "Putting the equality column (`tenant_id`) first lets the B-Tree jump directly to tenant 7 and scan only the date range inside it.",
+    "real_world_takeaway": "Equality-then-range ordering is a foundational rule for multi-tenant composite indexes.",
+    "wrong_option_reasons": {
+      "INDEX (created_at, tenant_id) alone without tenant prefix": "A range on the leading column (`created_at`) stops narrow seeking on `tenant_id`.",
+      "INDEX (note) on a free-text column": "`note` is not even referenced in the `WHERE` clause.",
+      "No index is helpful for equality + range filters": "B-Tree composite indexes directly accelerate equality + range queries."
+    },
+    "tags": ["indexing", "composite"]
+  }
+]

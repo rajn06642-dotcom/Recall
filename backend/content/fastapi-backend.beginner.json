@@ -1,0 +1,22 @@
+[
+  {
+    "id": "fa-b1",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which HTTP status code does FastAPI return automatically when a request body fails Pydantic validation?",
+    "options": [
+      "422 Unprocessable Entity",
+      "200 OK",
+      "404 Not Found",
+      "301 Moved Permanently"
+    ],
+    "correct_answer": "422 Unprocessable Entity",
+    "explanation": "FastAPI validates input against Pydantic models and returns 422 with structured field errors.",
+    "real_world_takeaway": "Use Pydantic `Field` constraints so invalid requests never reach your database.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "fastapi",
+      "pydantic"
+    ]
+  }
+]

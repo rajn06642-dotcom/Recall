@@ -1,0 +1,21 @@
+[
+  {
+    "id": "dsa-h1",
+    "type": "mcq",
+    "level": "hard",
+    "prompt": "Why does a sliding window algorithm reduce nested-loop O(n^2) subarray checks to O(n)?",
+    "options": [
+      "Each pointer only moves forward across the array at most n times",
+      "It sorts the array in O(1) first",
+      "It allocates a 2D DP table",
+      "It skips half of the elements randomly"
+    ],
+    "correct_answer": "Each pointer only moves forward across the array at most n times",
+    "explanation": "Monotonic left/right pointers visit each element a constant number of times.",
+    "real_world_takeaway": "Look for contiguous subarray constraints where expanding/shrinking a window stays monotonic.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "sliding-window"
+    ]
+  }
+]

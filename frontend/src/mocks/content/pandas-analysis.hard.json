@@ -1,0 +1,152 @@
+[
+  {
+    "id": "pd-h1",
+    "type": "code_output",
+    "level": "hard",
+    "prompt": "How many rows are in `m` after this inner merge?",
+    "code": {
+      "language": "python",
+      "source": "a = pd.DataFrame({\"sku\": [\"X\", \"X\"], \"loc\": [\"W1\", \"W2\"]})\nb = pd.DataFrame({\"sku\": [\"X\", \"X\"], \"price\": [10, 12]})\nm = a.merge(b, on=\"sku\", how=\"inner\")\nprint(len(m))"
+    },
+    "options": ["4", "2", "1", "0"],
+    "correct_answer": "4",
+    "explanation": "Both tables contain 2 duplicate rows for `'X'`, producing a 2 × 2 = 4-row many-to-many expansion.",
+    "real_world_takeaway": "Pass `validate='one_to_one'` or `'one_to_many'` to `merge()` to catch accidental duplicate keys early.",
+    "wrong_option_reasons": {
+      "2": "Pandas matches every row on the left with every matching row on the right, not index-by-index.",
+      "1": "Duplicate keys are not automatically collapsed during `merge()`.",
+      "0": "Key `'X'` matches in both tables."
+    },
+    "tags": ["merge", "many_to_many"]
+  },
+  {
+    "id": "pd-h2",
+    "type": "code_output",
+    "level": "hard",
+    "prompt": "What list does `df[\"dept_avg\"].tolist()` print?",
+    "code": {
+      "language": "python",
+      "source": "df = pd.DataFrame({\"dept\": [\"Eng\", \"Eng\", \"Ops\"], \"hrs\": [4, 6, 5]})\ndf[\"dept_avg\"] = df.groupby(\"dept\")[\"hrs\"].transform(\"mean\")\nprint(df[\"dept_avg\"].tolist())"
+    },
+    "options": ["[5.0, 5.0, 5.0]", "[5.0, 5.0]", "[4.0, 6.0, 5.0]", "ValueError"],
+    "correct_answer": "[5.0, 5.0, 5.0]",
+    "explanation": "Eng averages `(4 + 6) / 2 = 5.0` and Ops averages `5.0`; `transform()` aligns those group means back to all 3 original rows.",
+    "real_world_takeaway": "`transform()` lets you compare each row against its group baseline without an extra self-merge.",
+    "wrong_option_reasons": {
+      "[5.0, 5.0]": "That matches `.agg('mean')`, which collapses rows to 2 groups.",
+      "[4.0, 6.0, 5.0]": "Those are the raw row values, not group averages.",
+      "ValueError": "`transform('mean')` preserves the exact index length of `df`."
+    },
+    "tags": ["groupby", "transform"]
+  },
+  {
+    "id": "pd-h3",
+    "type": "multi_select",
+    "level": "hard",
+    "prompt": "Select ALL checks that help prevent silent corruption in a recurring Pandas ETL pipeline.",
+    "options": [
+      "Pass `validate='one_to_many'` (or `'one_to_one'`) to `merge()` when key uniqueness is expected",
+      "Assert expected row counts and null rates after cleaning steps",
+      "Check `df.dtypes` explicitly after reading external CSV/JSON sources",
+      "Silence all warnings globally and skip post-merge row count checks"
+    ],
+    "correct_answers": [
+      "Pass `validate='one_to_many'` (or `'one_to_one'`) to `merge()` when key uniqueness is expected",
+      "Assert expected row counts and null rates after cleaning steps",
+      "Check `df.dtypes` explicitly after reading external CSV/JSON sources"
+    ],
+    "explanation": "Merge cardinality checks, dtype assertions, and row/null sanity checks fail loudly when upstream schemas drift.",
+    "real_world_takeaway": "Explicit contract checks catch upstream schema surprises before they pollute executive dashboards.",
+    "wrong_option_reasons": {
+      "Silence all warnings globally and skip post-merge row count checks": "Silencing diagnostics hides silent join explosions and dtype regressions."
+    },
+    "tags": ["etl", "data_quality"]
+  },
+  {
+    "id": "pd-h4",
+    "type": "bug_fix",
+    "level": "hard",
+    "prompt": "A team merges `invoices` onto `accounts` expecting at most one account row per `account_id`, but revenue doubles after duplicate IDs slip into `accounts`. Which change fails fast instead of silently doubling totals?",
+    "code": {
+      "language": "python",
+      "source": "out = invoices.merge(accounts, on='account_id', how='left')"
+    },
+    "options": [
+      "out = invoices.merge(accounts, on='account_id', how='left', validate='many_to_one')",
+      "out = invoices.merge(accounts, on='account_id', how='outer')",
+      "out = invoices.merge(accounts, on='account_id', how='right')",
+      "out = invoices.merge(accounts, on='account_id', sort=True)"
+    ],
+    "correct_answer": "out = invoices.merge(accounts, on='account_id', how='left', validate='many_to_one')",
+    "explanation": "`validate='many_to_one'` raises a `MergeError` immediately if `account_id` is not unique in `accounts`.",
+    "real_world_takeaway": "Treat `validate=` as an automated assertion on table grain in financial ETL jobs.",
+    "wrong_option_reasons": {
+      "out = invoices.merge(accounts, on='account_id', how='outer')": "Outer join still multiplies rows when `accounts` has duplicate keys.",
+      "out = invoices.merge(accounts, on='account_id', how='right')": "Right join also multiplies duplicates and can drop unmatched invoices.",
+      "out = invoices.merge(accounts, on='account_id', sort=True)": "Sorting keys does not enforce uniqueness."
+    },
+    "tags": ["bug_fix", "merge"]
+  },
+  {
+    "id": "pd-h5",
+    "type": "case_study",
+    "level": "hard",
+    "prompt": "Analyse this monthly churn reporting incident and answer both linked questions.",
+    "scenario": {
+      "industry": "Finance",
+      "text": "A notebook builds a weekly feature table by filling missing `last_login_days` with the global column median across the entire multi-year CSV before splitting into train and test months. Then it runs `df.groupby('plan').mean()` to inspect churn rate."
+    },
+    "sub_questions": [
+      {
+        "id": "pd-h5-a",
+        "prompt": "What methodological flaw occurs when filling missing values using the global median before splitting?",
+        "options": [
+          "Future test-period information leaks into the training imputation statistic",
+          "Pandas refuses to compute medians on DataFrames with dates",
+          "Global median always replaces valid non-null entries too"
+        ],
+        "correct_answer": "Future test-period information leaks into the training imputation statistic",
+        "explanation": "Imputation stats must be fit on the training split only and then applied to validation/test data."
+      },
+      {
+        "id": "pd-h5-b",
+        "prompt": "If `df` contains text columns alongside numeric columns in modern Pandas, what makes the groupby mean safer and explicit?",
+        "options": [
+          "Select target numeric columns explicitly or pass `numeric_only=True`",
+          "Convert boolean churn flags into strings first",
+          "Call `df.reset_index()` before computing `.mean()`"
+        ],
+        "correct_answer": "Select target numeric columns explicitly or pass `numeric_only=True`",
+        "explanation": "Explicit column selection prevents TypeErrors on non-numeric columns and documents which metrics are aggregated."
+      }
+    ],
+    "explanation": "Good analytical code protects both temporal integrity (no leakage) and explicit column semantics.",
+    "real_world_takeaway": "Fit preprocessing statistics strictly on past/training splits and name aggregated numeric columns explicitly.",
+    "tags": ["case_study", "leakage", "groupby"]
+  },
+  {
+    "id": "pd-h6",
+    "type": "scenario",
+    "level": "hard",
+    "scenario": {
+      "industry": "Healthcare",
+      "text": "An ops engineer calls `df.iterrows()` to compute a ratio across 500,000 clinic visit rows and says the script takes minutes per run."
+    },
+    "prompt": "Which refactor improves speed most cleanly in idiomatic Pandas?",
+    "options": [
+      "Replace the Python loop with vectorized column arithmetic (e.g., `df['wait'] / df['total']`)",
+      "Wrap `iterrows()` inside a second nested `for` loop",
+      "Convert each row to a Python dictionary inside `apply()`",
+      "Keep `iterrows()` but reset the index before every iteration"
+    ],
+    "correct_answer": "Replace the Python loop with vectorized column arithmetic (e.g., `df['wait'] / df['total']`)",
+    "explanation": "Vectorized operations execute in compiled C/NumPy loops over contiguous arrays instead of Python per-row overhead.",
+    "real_world_takeaway": "Avoid row-wise `iterrows()` for numeric formulas when column-wise operations express the same math.",
+    "wrong_option_reasons": {
+      "Wrap `iterrows()` inside a second nested `for` loop": "Adding another loop makes runtime dramatically worse.",
+      "Convert each row to a Python dictionary inside `apply()`": "Row-wise `apply()` with dict allocation is still slow Python iteration.",
+      "Keep `iterrows()` but reset the index before every iteration": "Re-indexing repeatedly adds extra overhead without fixing iteration."
+    },
+    "tags": ["performance", "vectorization"]
+  }
+]

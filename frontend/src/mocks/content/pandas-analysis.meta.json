@@ -1,0 +1,134 @@
+{
+  "topic": {
+    "topic_id": "pandas-analysis",
+    "name": "Data Analysis with Pandas",
+    "subject": "Data",
+    "description": "Cleaning missing values, grouping aggregations, merging tables, and avoiding silent copy/join bugs.",
+    "difficulty": 3,
+    "where_used": "Analytics reporting, ETL notebooks, financial reconciliation, and feature engineering pipelines."
+  },
+  "real_world": [
+    {
+      "industry": "E-commerce",
+      "role": "Analytics Engineer",
+      "scenario_title": "Auditing Missing Checkout Fields",
+      "how_concept_is_used": "df.isna().sum() flags null shipping cities or order totals before dashboards publish incomplete KPIs.",
+      "example": "df.isna().sum().to_dict()  # -> {'city': 1, 'orders': 1}",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "Finance",
+      "role": "Billing Analyst",
+      "scenario_title": "Summing Spend per Customer",
+      "how_concept_is_used": "groupby() collapses line-item transactions into customer-level totals for invoicing and cohort analysis.",
+      "example": "tx.groupby(\"cust\")[\"amt\"].sum().to_dict()  # -> {'C1': 50, 'C2': 50}",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "Web",
+      "role": "Product Analyst",
+      "scenario_title": "Finding Popular Payment Methods",
+      "how_concept_is_used": "value_counts() ranks categorical columns to compare adoption of card, UPI, or cash flows.",
+      "example": "s.value_counts().index[0]  # -> 'card'",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "Data",
+      "role": "ML Data Engineer",
+      "scenario_title": "Adding Group Baselines Without Collapsing Rows",
+      "how_concept_is_used": "transform('mean') broadcasts each department's average back onto every original row for anomaly comparisons.",
+      "example": "df[\"dept_avg\"] = df.groupby(\"dept\")[\"hrs\"].transform(\"mean\")",
+      "level_hint": "hard"
+    },
+    {
+      "industry": "Healthcare",
+      "role": "Operations Analyst",
+      "scenario_title": "Catching Duplicate Keys Before Merges",
+      "how_concept_is_used": "Many-to-many merges multiply row counts silently unless merge keys are validated first with validate='one_to_many'.",
+      "example": "a.merge(b, on=\"sku\", validate=\"one_to_many\")",
+      "level_hint": "hard"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "pd-ch-b1",
+        "title": "Audit missing values in a DataFrame",
+        "goal": "Compute per-column null counts for a small orders table.",
+        "target_minutes": "8 min",
+        "starter_code": "import pandas as pd\ndf = pd.DataFrame({\"city\": [\"NYC\", None, \"LA\"], \"orders\": [4, 2, None]})\n# print null count dict\nprint()",
+        "language": "python",
+        "checklist": [
+          "Call .isna().sum() on the DataFrame",
+          "Confirm city reports 1 missing value and orders reports 1",
+          "Drop or fill nulls explicitly rather than ignoring them"
+        ]
+      },
+      {
+        "id": "pd-ch-b2",
+        "title": "Rank payment method frequency",
+        "goal": "Find the most frequent payment method and its count using value_counts().",
+        "target_minutes": "8 min",
+        "starter_code": "import pandas as pd\ns = pd.Series([\"card\", \"upi\", \"card\", \"cash\"])\ncounts = None\nprint(counts)",
+        "language": "python",
+        "checklist": [
+          "Use s.value_counts()",
+          "Verify top entry is 'card' with count 2"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "pd-ch-i1",
+        "title": "Aggregate customer totals safely",
+        "goal": "Group transactions by customer and compute total spend.",
+        "target_minutes": "10 min",
+        "starter_code": "import pandas as pd\ntx = pd.DataFrame({\"cust\": [\"C1\", \"C2\", \"C1\"], \"amt\": [20, 50, 30]})\ntotals = None\nprint(totals)",
+        "language": "python",
+        "checklist": [
+          "Use groupby('cust')['amt'].sum()",
+          "Verify C1=50 and C2=50"
+        ]
+      },
+      {
+        "id": "pd-ch-i2",
+        "title": "Left-join users with orders",
+        "goal": "Keep every user even if they have zero orders and count how many rows have missing totals.",
+        "target_minutes": "12 min",
+        "starter_code": "import pandas as pd\nusers = pd.DataFrame({\"id\": [1, 2], \"name\": [\"A\", \"B\"]})\norders = pd.DataFrame({\"id\": [1, 1], \"total\": [10, 15]})\nmerged = users.merge(orders, on=\"id\", how=\"left\")\nprint(len(merged), int(merged[\"total\"].isna().sum()))",
+        "language": "python",
+        "checklist": [
+          "Use how='left' to retain user 2",
+          "Confirm total row count is 3 and missing total count is 1"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "pd-ch-h1",
+        "title": "Guard merges against row explosions",
+        "goal": "Inspect duplicate keys before joining two tables and decide how to deduplicate or aggregate first.",
+        "target_minutes": "15 min",
+        "starter_code": "import pandas as pd\na = pd.DataFrame({\"sku\": [\"X\", \"X\"], \"loc\": [\"W1\", \"W2\"]})\nb = pd.DataFrame({\"sku\": [\"X\", \"X\"], \"price\": [10, 12]})\n# check duplicates before merging\nprint(a.duplicated(\"sku\").any(), b.duplicated(\"sku\").any())",
+        "language": "python",
+        "checklist": [
+          "Check duplicated key counts on both tables",
+          "Pass validate= argument to merge() to catch unexpected cardinality",
+          "Note why a 2x2 key match expands to 4 rows"
+        ]
+      },
+      {
+        "id": "pd-ch-h2",
+        "title": "Attach group means with transform",
+        "goal": "Compute each department's mean hours without collapsing individual rows.",
+        "target_minutes": "15 min",
+        "starter_code": "import pandas as pd\ndf = pd.DataFrame({\"dept\": [\"Eng\", \"Eng\", \"Ops\"], \"hrs\": [4, 6, 5]})\ndf[\"dept_avg\"] = None\nprint(df)",
+        "language": "python",
+        "checklist": [
+          "Use groupby('dept')['hrs'].transform('mean')",
+          "Confirm row count stays 3 and dept_avg is [5.0, 5.0, 5.0]"
+        ]
+      }
+    ]
+  }
+}

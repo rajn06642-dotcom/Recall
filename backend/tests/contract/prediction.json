@@ -1,0 +1,26 @@
+{
+  "topic_id": "python-fundamentals",
+  "level": "beginner",
+  "risk": "low",
+  "probability": 0.22,
+  "retention_estimate": 78,
+  "retention_estimate_now": 0.78,
+  "stability_days": 12.5,
+  "next_review_at": "2026-12-23",
+  "risk_source": "ml_blend",
+  "today_day": 2,
+  "curve": [
+    {
+      "day": 0,
+      "heuristic": 100,
+      "model": 95
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "Days since revision",
+      "weight": 0.31
+    }
+  ],
+  "data_source": "Synthetic student histories only."
+}

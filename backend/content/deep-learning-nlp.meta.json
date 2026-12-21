@@ -1,0 +1,81 @@
+{
+  "topic": {
+    "topic_id": "deep-learning-nlp",
+    "name": "Neural Networks & NLP Basics",
+    "subject": "Deep Learning",
+    "description": "Tokenization, embeddings, cosine similarity, attention intuition, and RAG retrieval fundamentals.",
+    "difficulty": 4,
+    "where_used": "Semantic search, RAG chatbots, document clustering, and transformer fine-tuning."
+  },
+  "real_world": [
+    {
+      "industry": "Enterprise AI",
+      "role": "NLP Engineer",
+      "scenario_title": "Semantic Document Search",
+      "how_concept_is_used": "Dense embeddings map questions and paragraphs into vectors so cosine similarity finds relevant context.",
+      "example": "score = np.dot(q_vec, doc_vec) / (norm(q_vec) * norm(doc_vec))",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "EdTech",
+      "role": "ML Scientist",
+      "scenario_title": "Near-Duplicate Question Detection",
+      "how_concept_is_used": "Comparing normalized n-grams or embedding similarity prevents showing paraphrased questions back-to-back.",
+      "example": "if cosine_sim(a, b) > 0.85: drop_duplicate()",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "Search",
+      "role": "RAG Architect",
+      "scenario_title": "Chunk Size & Overlap Tuning",
+      "how_concept_is_used": "Splitting documents with 10\u201320% overlap preserves cross-boundary context for retrieval-augmented generation.",
+      "example": "chunks = split_tokens(doc, size=512, overlap=64)",
+      "level_hint": "hard"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "dl-ch-b1",
+        "title": "Compute cosine similarity in Python",
+        "goal": "Implement cosine similarity between two equal-length float vectors.",
+        "target_minutes": "10 min",
+        "starter_code": "import math\n\ndef cosine_sim(a: list[float], b: list[float]) -> float:\n    pass",
+        "language": "python",
+        "checklist": [
+          "Compute dot product",
+          "Divide by product of L2 norms",
+          "Guard against zero norm"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "dl-ch-i1",
+        "title": "Implement softmax with numerical stability",
+        "goal": "Subtract max(logits) before exponentiating to avoid float overflow.",
+        "target_minutes": "12 min",
+        "starter_code": "import math\n\ndef softmax(logits: list[float]) -> list[float]:\n    pass",
+        "language": "python",
+        "checklist": [
+          "Subtract max(logits)",
+          "Normalize so outputs sum to 1.0"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "dl-ch-h1",
+        "title": "Build an overlapping text chunker",
+        "goal": "Split a word list into chunks of `size` with `overlap` tokens for RAG indexing.",
+        "target_minutes": "15 min",
+        "starter_code": "def chunk_words(words: list[str], size: int, overlap: int) -> list[list[str]]:\n    pass",
+        "language": "python",
+        "checklist": [
+          "Step by size - overlap",
+          "Validate overlap < size"
+        ]
+      }
+    ]
+  }
+}

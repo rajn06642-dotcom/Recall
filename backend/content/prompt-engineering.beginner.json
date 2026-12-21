@@ -1,0 +1,22 @@
+[
+  {
+    "id": "pe-b1",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Why is lowering `temperature` (e.g., to 0.1\u20130.2) helpful for structured JSON extraction?",
+    "options": [
+      "It makes token sampling more deterministic and reduces schema errors",
+      "It increases the context window size of the model",
+      "It automatically fine-tunes the model weights",
+      "It disables token limits completely"
+    ],
+    "correct_answer": "It makes token sampling more deterministic and reduces schema errors",
+    "explanation": "Lower temperature sharpens the probability distribution toward high-confidence tokens, reducing formatting drift.",
+    "real_world_takeaway": "Use low temperature for extraction/verification and higher temperature for creative brainstorming.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "temperature",
+      "structured-output"
+    ]
+  }
+]

@@ -1,0 +1,216 @@
+{
+  "topics": [
+    {
+      "topic_id": "python-fundamentals",
+      "name": "Python Fundamentals",
+      "subject": "Programming",
+      "description": "Lists, dictionaries, functions, closures, and safe error handling for real applications.",
+      "difficulty": 2,
+      "where_used": "Backend APIs, automation scripts, data pipelines, and CLI developer tools.",
+      "last_score": 83,
+      "levels": [
+        {
+          "level": "beginner",
+          "question_count": 6,
+          "target_minutes": "5 to 8 min",
+          "unlocked": true,
+          "best_score": 83,
+          "last_attempt": "2026-12-17",
+          "risk": "low",
+          "probability": 0.22,
+          "retention_estimate": 84,
+          "days_since_revision": 2,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "intermediate",
+          "question_count": 6,
+          "target_minutes": "8 to 12 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "hard",
+          "question_count": 6,
+          "target_minutes": "12 to 18 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "topic_id": "pandas-analysis",
+      "name": "Data Analysis with Pandas",
+      "subject": "Data",
+      "description": "Cleaning missing values, grouping aggregations, merging tables, and avoiding silent copy/join bugs.",
+      "difficulty": 3,
+      "where_used": "Analytics reporting, ETL notebooks, financial reconciliation, and feature engineering pipelines.",
+      "last_score": 83,
+      "levels": [
+        {
+          "level": "beginner",
+          "question_count": 6,
+          "target_minutes": "5 to 8 min",
+          "unlocked": true,
+          "best_score": 83,
+          "last_attempt": "2026-12-17",
+          "risk": "low",
+          "probability": 0.22,
+          "retention_estimate": 84,
+          "days_since_revision": 2,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "intermediate",
+          "question_count": 6,
+          "target_minutes": "8 to 12 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "hard",
+          "question_count": 6,
+          "target_minutes": "12 to 18 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "topic_id": "ml-basics",
+      "name": "Machine Learning Basics",
+      "subject": "Machine Learning",
+      "description": "Train/test splits, overfitting, evaluation metrics for imbalanced data, and catching data leakage.",
+      "difficulty": 3,
+      "where_used": "Fraud screening, churn prediction, medical triage support, search ranking, and demand forecasting.",
+      "last_score": 83,
+      "levels": [
+        {
+          "level": "beginner",
+          "question_count": 6,
+          "target_minutes": "5 to 8 min",
+          "unlocked": true,
+          "best_score": 83,
+          "last_attempt": "2026-12-17",
+          "risk": "low",
+          "probability": 0.22,
+          "retention_estimate": 84,
+          "days_since_revision": 2,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "intermediate",
+          "question_count": 6,
+          "target_minutes": "8 to 12 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "hard",
+          "question_count": 6,
+          "target_minutes": "12 to 18 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "topic_id": "sql-applications",
+      "name": "SQL for Applications",
+      "subject": "Databases",
+      "description": "SELECT queries, JOIN pitfalls, GROUP BY vs HAVING, and reading query plans for indexing basics.",
+      "difficulty": 3,
+      "where_used": "Web backends, customer dashboards, reporting warehouses, audit logs, and SaaS multi-tenant apps.",
+      "last_score": 83,
+      "levels": [
+        {
+          "level": "beginner",
+          "question_count": 6,
+          "target_minutes": "5 to 8 min",
+          "unlocked": true,
+          "best_score": 83,
+          "last_attempt": "2026-12-17",
+          "risk": "low",
+          "probability": 0.22,
+          "retention_estimate": 84,
+          "days_since_revision": 2,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "intermediate",
+          "question_count": 6,
+          "target_minutes": "8 to 12 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        },
+        {
+          "level": "hard",
+          "question_count": 6,
+          "target_minutes": "12 to 18 min",
+          "unlocked": false,
+          "best_score": null,
+          "last_attempt": null,
+          "risk": "medium",
+          "probability": 0.5,
+          "retention_estimate": 50,
+          "days_since_revision": null,
+          "risk_source": "heuristic",
+          "next_review_at": "2026-12-22"
+        }
+      ]
+    }
+  ]
+}

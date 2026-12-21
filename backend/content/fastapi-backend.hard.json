@@ -1,0 +1,22 @@
+[
+  {
+    "id": "fa-h1",
+    "type": "mcq",
+    "level": "hard",
+    "prompt": "Why should blocking CPU/network I/O not run directly inside an `async def` FastAPI route without offloading?",
+    "options": [
+      "It blocks the single asyncio event loop and stalls concurrent requests",
+      "FastAPI forbids return statements in async functions",
+      "It converts JSON into XML",
+      "It disables CORS headers"
+    ],
+    "correct_answer": "It blocks the single asyncio event loop and stalls concurrent requests",
+    "explanation": "Use regular `def` (threadpool) or `await` async clients so the event loop stays responsive.",
+    "real_world_takeaway": "In FastAPI, sync `def` routes safely run in AnyIO's worker threadpool.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "async",
+      "concurrency"
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "pe-h1",
+    "type": "mcq",
+    "level": "hard",
+    "prompt": "What is the main purpose of a blind verifier pass after generating AI quiz questions?",
+    "options": [
+      "To independently solve each question without the answer key and drop ambiguous items",
+      "To compress the JSON payload size by 50%",
+      "To skip Pydantic validation",
+      "To cache user passwords"
+    ],
+    "correct_answer": "To independently solve each question without the answer key and drop ambiguous items",
+    "explanation": "Blind verification catches flawed distractors or wrong answer keys before learners see them.",
+    "real_world_takeaway": "Generator-verifier separation is a core guardrail in production GenAI.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "verification",
+      "guardrails"
+    ]
+  }
+]

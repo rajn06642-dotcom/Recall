@@ -1,0 +1,144 @@
+[
+  {
+    "id": "pd-i1",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What dictionary does `groupby('cust')['amt'].sum().to_dict()` print?",
+    "code": {
+      "language": "python",
+      "source": "tx = pd.DataFrame({\n    \"cust\": [\"C1\", \"C2\", \"C1\"],\n    \"amt\": [20, 50, 30]\n})\nprint(tx.groupby(\"cust\")[\"amt\"].sum().to_dict())"
+    },
+    "hint": "Combine rows sharing the same `cust` key.",
+    "options": [
+      "{'C1': 50, 'C2': 50}",
+      "{'C1': 20, 'C2': 50}",
+      "{'C1': 30, 'C2': 50}",
+      "{'C1': 2, 'C2': 1}"
+    ],
+    "correct_answer": "{'C1': 50, 'C2': 50}",
+    "explanation": "`C1` sums `20 + 30 = 50`, and `C2` totals `50`.",
+    "real_world_takeaway": "Standard aggregation step for customer lifetime spend reports and billing rollups.",
+    "wrong_option_reasons": {
+      "{'C1': 20, 'C2': 50}": "That reflects `.first()`, not `.sum()`.",
+      "{'C1': 30, 'C2': 50}": "That reflects `.last()`, not `.sum()`.",
+      "{'C1': 2, 'C2': 1}": "That reflects `.count()`, not `.sum()`."
+    },
+    "tags": ["groupby", "aggregation"]
+  },
+  {
+    "id": "pd-i2",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What does `print(len(merged), int(merged[\"total\"].isna().sum()))` output?",
+    "code": {
+      "language": "python",
+      "source": "users = pd.DataFrame({\"id\": [1, 2], \"name\": [\"A\", \"B\"]})\norders = pd.DataFrame({\"id\": [1, 1], \"total\": [10, 15]})\nmerged = users.merge(orders, on=\"id\", how=\"left\")\nprint(len(merged), int(merged[\"total\"].isna().sum()))"
+    },
+    "hint": "User 1 matches two order rows; user 2 matches zero order rows.",
+    "options": ["3 1", "2 1", "2 0", "4 0"],
+    "correct_answer": "3 1",
+    "explanation": "User 1 expands into 2 rows (orders 10 and 15), and user 2 remains as 1 row with `total=NaN`, giving 3 rows and 1 null.",
+    "real_world_takeaway": "Always check row counts right after a `merge()` so one-to-many expansions do not skew user counts.",
+    "wrong_option_reasons": {
+      "2 1": "Left merge preserves both matching orders for user 1.",
+      "2 0": "That ignores both the second order for user 1 and the unmatched row for user 2.",
+      "4 0": "No Cartesian 2×2 multiplication occurs when only `id=1` has two orders."
+    },
+    "tags": ["merge", "cardinality"]
+  },
+  {
+    "id": "pd-i3",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What does `print(int(filtered[\"retries\"].iloc[0]), int(df[\"retries\"].iloc[1]))` print?",
+    "code": {
+      "language": "python",
+      "source": "df = pd.DataFrame({\"status\": [\"ok\", \"fail\", \"ok\"], \"retries\": [0, 2, 1]})\nfiltered = df.loc[df[\"status\"] == \"fail\"].copy()\nfiltered[\"retries\"] = filtered[\"retries\"] + 1\nprint(int(filtered[\"retries\"].iloc[0]), int(df[\"retries\"].iloc[1]))"
+    },
+    "options": ["3 2", "3 3", "2 2", "2 3"],
+    "correct_answer": "3 2",
+    "explanation": "Calling `.copy()` detaches `filtered` from `df`, so incrementing `filtered['retries']` leaves `df` unchanged at `2`.",
+    "real_world_takeaway": "Explicit `.copy()` removes ambiguous copy-vs-view behavior during multi-step feature cleaning.",
+    "wrong_option_reasons": {
+      "3 3": "That would only occur if `filtered` mutated `df` in place.",
+      "2 2": "`filtered['retries']` was explicitly incremented from `2` to `3`.",
+      "2 3": "The assignment targeted `filtered`, not `df`."
+    },
+    "tags": ["loc", "copy"]
+  },
+  {
+    "id": "pd-i4",
+    "type": "bug_fix",
+    "level": "intermediate",
+    "prompt": "An analyst filters failed rows and assigns `sub['retries'] = 0`, intending not to modify `df` and without risking chained-assignment ambiguity. Which line fixes the slice?",
+    "code": {
+      "language": "python",
+      "source": "sub = df[df['status'] == 'fail']\nsub['retries'] = 0"
+    },
+    "options": [
+      "sub = df.loc[df['status'] == 'fail'].copy()",
+      "sub = df.sort_values('status')",
+      "sub = df.dropna()",
+      "sub = df['status'] == 'fail'"
+    ],
+    "correct_answer": "sub = df.loc[df['status'] == 'fail'].copy()",
+    "explanation": "Using `.loc[...].copy()` guarantees `sub` is an independent DataFrame safe for further column updates.",
+    "real_world_takeaway": "Eliminates subtle bugs in Pandas pipelines when editing filtered subsets.",
+    "wrong_option_reasons": {
+      "sub = df.sort_values('status')": "Sorting does not filter for failed rows.",
+      "sub = df.dropna()": "Dropping nulls does not select rows where `status == 'fail'`.",
+      "sub = df['status'] == 'fail'": "That creates a boolean Series, not a DataFrame subset."
+    },
+    "tags": ["bug_fix", "copy"]
+  },
+  {
+    "id": "pd-i5",
+    "type": "scenario",
+    "level": "intermediate",
+    "scenario": {
+      "industry": "E-commerce",
+      "text": "You merge `customers` (10,000 rows) with `orders` (45,000 rows) on `customer_id`, then compute `merged['age'].mean()` to report average customer age. Finance notes the average age shifted compared to the `customers` table alone."
+    },
+    "prompt": "Why did `merged['age'].mean()` shift?",
+    "options": [
+      "Repeat buyers appear multiple times in `merged`, weighting their age more heavily",
+      "Pandas automatically drops the oldest 10% of rows during merges",
+      "Mean ignores numeric columns after `merge()`",
+      "`customer_id` replaces `age` during inner joins"
+    ],
+    "correct_answer": "Repeat buyers appear multiple times in `merged`, weighting their age more heavily",
+    "explanation": "Joining a one-to-many table duplicates customer attributes per order, turning a customer-level mean into an order-weighted mean.",
+    "real_world_takeaway": "Compute entity-level statistics on the entity table (or deduplicate) before citing them as customer averages.",
+    "wrong_option_reasons": {
+      "Pandas automatically drops the oldest 10% of rows during merges": "Pandas never performs automatic outlier trimming on merge.",
+      "Mean ignores numeric columns after `merge()`": "Numeric columns retain their dtype and remain aggregatable.",
+      "`customer_id` replaces `age` during inner joins": "Only the join key aligns; `age` stays intact."
+    },
+    "tags": ["merge", "grain"]
+  },
+  {
+    "id": "pd-i6",
+    "type": "scenario",
+    "level": "intermediate",
+    "scenario": {
+      "industry": "Data",
+      "text": "A CSV column `price` loads with dtype `object` because some entries contain `'$19.99'` or `'N/A'`. Downstream code calling `df['price'].sum()` concatenates strings instead of adding numbers."
+    },
+    "prompt": "Which cleaning sequence converts `price` safely to numbers while turning invalid strings into `NaN`?",
+    "options": [
+      "Strip `'$'`, then run `pd.to_numeric(..., errors='coerce')`",
+      "Call `.astype(str)` and sum again",
+      "Use `df.fillna('$0')` before `.sum()`",
+      "Sort the column alphabetically before summing"
+    ],
+    "correct_answer": "Strip `'$'`, then run `pd.to_numeric(..., errors='coerce')`",
+    "explanation": "Removing currency symbols leaves parseable numeric strings, and `errors='coerce'` turns `'N/A'` into `NaN` instead of crashing.",
+    "real_world_takeaway": "Always inspect `df.dtypes` after loading external CSVs before running numeric aggregations.",
+    "wrong_option_reasons": {
+      "Call `.astype(str)` and sum again": "That guarantees string concatenation rather than numeric addition.",
+      "Use `df.fillna('$0')` before `.sum()`": "Adding currency strings still produces concatenated text.",
+      "Sort the column alphabetically before summing": "Sorting does not change an `object` dtype to numeric."
+    },
+    "tags": ["cleaning", "dtypes"]
+  }
+]

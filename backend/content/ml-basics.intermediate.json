@@ -1,0 +1,144 @@
+[
+  {
+    "id": "ml-i1",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What does this precision and recall calculation print?",
+    "code": {
+      "language": "python",
+      "source": "# TP=3, FP=1, FN=2\ntp, fp, fn = 3, 1, 2\nprec = tp / (tp + fp)\nrec = tp / (tp + fn)\nprint(f\"precision={prec:.2f}, recall={rec:.2f}\")"
+    },
+    "hint": "Precision divides TP by predicted positives; recall divides TP by actual positives.",
+    "options": [
+      "precision=0.75, recall=0.60",
+      "precision=0.60, recall=0.75",
+      "precision=0.75, recall=0.75",
+      "precision=0.50, recall=0.60"
+    ],
+    "correct_answer": "precision=0.75, recall=0.60",
+    "explanation": "Precision is `3 / (3 + 1) = 0.75` and recall is `3 / (3 + 2) = 0.60`.",
+    "real_world_takeaway": "Reporting precision and recall together clarifies whether errors come from false alarms or missed cases.",
+    "wrong_option_reasons": {
+      "precision=0.60, recall=0.75": "Those values swap precision and recall.",
+      "precision=0.75, recall=0.75": "There are 2 false negatives, so recall denominator is 5, not 4.",
+      "precision=0.50, recall=0.60": "Precision denominator is `TP + FP = 4`, giving `3 / 4 = 0.75`."
+    },
+    "tags": ["metrics", "confusion_matrix"]
+  },
+  {
+    "id": "ml-i2",
+    "type": "bug_fix",
+    "level": "intermediate",
+    "prompt": "This preprocessing snippet introduces data leakage into `X_test`. Which fix removes the leakage?",
+    "code": {
+      "language": "python",
+      "source": "scaler = StandardScaler()\nX_scaled = scaler.fit_transform(X)\nX_train, X_test = train_test_split(X_scaled, test_size=0.2)"
+    },
+    "options": [
+      "Split first, then call `scaler.fit_transform(X_train)` and `scaler.transform(X_test)`",
+      "Shuffle `X` twice before calling `scaler.fit_transform(X)`",
+      "Call `scaler.fit_transform(X_test)` separately after splitting",
+      "Set `test_size=0.5` while keeping `fit_transform(X)` before splitting"
+    ],
+    "correct_answer": "Split first, then call `scaler.fit_transform(X_train)` and `scaler.transform(X_test)`",
+    "explanation": "Fitting the scaler exclusively on `X_train` prevents test-set mean and variance from influencing training features.",
+    "real_world_takeaway": "Wrap preprocessing and estimators in a `Pipeline` so cross-validation folds never leak across splits.",
+    "wrong_option_reasons": {
+      "Shuffle `X` twice before calling `scaler.fit_transform(X)`": "Shuffling before scaling still computes global stats across test rows.",
+      "Call `scaler.fit_transform(X_test)` separately after splitting": "Refitting on test shifts the feature scale relative to what the model learned.",
+      "Set `test_size=0.5` while keeping `fit_transform(X)` before splitting": "Test size does not prevent leakage when scaling happens first."
+    },
+    "tags": ["bug_fix", "leakage"]
+  },
+  {
+    "id": "ml-i3",
+    "type": "scenario",
+    "level": "intermediate",
+    "scenario": {
+      "industry": "Finance",
+      "text": "A card-fraud team trains a classifier on transactions where genuine purchases vastly outnumber fraudulent ones. A model that flags almost every charge as genuine achieves very high overall accuracy, yet customers still report missed fraud."
+    },
+    "prompt": "Which evaluation metrics should the team prioritize instead of raw accuracy?",
+    "options": [
+      "Precision, recall, F1, and precision-recall curve (PR-AUC)",
+      "Overall accuracy only, rounded to two decimal places",
+      "Training loss after epoch 1",
+      "Count of negative predictions alone"
+    ],
+    "correct_answer": "Precision, recall, F1, and precision-recall curve (PR-AUC)",
+    "explanation": "Precision/recall metrics focus directly on the rare positive class and expose missed fraud and false alarms.",
+    "real_world_takeaway": "For imbalanced risk problems, pair PR metrics with the cost of false positives vs missed fraud.",
+    "wrong_option_reasons": {
+      "Overall accuracy only, rounded to two decimal places": "Accuracy is dominated by the majority genuine class.",
+      "Training loss after epoch 1": "Early training loss does not measure deployment fraud detection.",
+      "Count of negative predictions alone": "Predicting everything negative maximizes that count while catching zero fraud."
+    },
+    "tags": ["metrics", "imbalance"]
+  },
+  {
+    "id": "ml-i4",
+    "type": "scenario",
+    "level": "intermediate",
+    "scenario": {
+      "industry": "Healthcare",
+      "text": "A clinic model predicts whether a patient will miss an appointment. Both training error and validation error are high, and learning curves have flattened early."
+    },
+    "prompt": "Which adjustment is most likely to help first?",
+    "options": [
+      "Add more informative features or increase model capacity (reducing underfitting / high bias)",
+      "Apply much stronger L2 regularization immediately",
+      "Remove half of the training features at random",
+      "Stop training after fewer iterations"
+    ],
+    "correct_answer": "Add more informative features or increase model capacity (reducing underfitting / high bias)",
+    "explanation": "High train AND validation error signals high bias (underfitting); more expressive features or capacity help the model capture real signal.",
+    "real_world_takeaway": "Diagnose bias vs variance before investing weeks collecting data or cranking up regularization.",
+    "wrong_option_reasons": {
+      "Apply much stronger L2 regularization immediately": "Stronger regularization reduces capacity further and worsens underfitting.",
+      "Remove half of the training features at random": "Dropping signal typically worsens high bias.",
+      "Stop training after fewer iterations": "Early stopping helps overfitting, not underfitting."
+    },
+    "tags": ["bias_variance", "diagnosis"]
+  },
+  {
+    "id": "ml-i5",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "Given `prec = 3/4` and `rec = 3/5`, what does `f1` print?",
+    "code": {
+      "language": "python",
+      "source": "p = 3/4; r = 3/5\nprint(f\"f1={2*p*r/(p+r):.2f}\")"
+    },
+    "options": ["f1=0.67", "f1=0.68", "f1=0.75", "f1=0.60"],
+    "correct_answer": "f1=0.67",
+    "explanation": "F1 is the harmonic mean: `2 * 0.75 * 0.60 / (0.75 + 0.60) = 0.90 / 1.35 = 0.6667`, rounded to `0.67`.",
+    "real_world_takeaway": "The harmonic mean penalizes extreme gaps between precision and recall more than a simple average.",
+    "wrong_option_reasons": {
+      "f1=0.68": "`0.68` is closer to the arithmetic mean (`0.675` rounded up), not the harmonic mean.",
+      "f1=0.75": "That equals precision alone.",
+      "f1=0.60": "That equals recall alone."
+    },
+    "tags": ["metrics", "f1"]
+  },
+  {
+    "id": "ml-i6",
+    "type": "mcq",
+    "level": "intermediate",
+    "prompt": "Why can tuning hyperparameters repeatedly directly against the final test set hurt real-world performance estimates?",
+    "options": [
+      "Decisions gradually overfit to test-set quirks, making the reported test score overly optimistic",
+      "Test sets cannot be read more than once in Python",
+      "Tuning reduces the learning rate automatically to zero",
+      "Cross-validation stops working once a test file exists"
+    ],
+    "correct_answer": "Decisions gradually overfit to test-set quirks, making the reported test score overly optimistic",
+    "explanation": "Use a separate validation split or cross-validation for tuning so the final test set remains an unbiased check.",
+    "real_world_takeaway": "Keep a three-way mental model: train to fit, validation to choose, test to report once.",
+    "wrong_option_reasons": {
+      "Test sets cannot be read more than once in Python": "Nothing stops code from reading it; the issue is statistical optimism.",
+      "Tuning reduces the learning rate automatically to zero": "Hyperparameter tuning does not alter optimizer state automatically.",
+      "Cross-validation stops working once a test file exists": "Cross-validation runs cleanly on the training split."
+    },
+    "tags": ["validation", "evaluation"]
+  }
+]

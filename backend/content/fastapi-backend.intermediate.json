@@ -1,0 +1,22 @@
+[
+  {
+    "id": "fa-i1",
+    "type": "mcq",
+    "level": "intermediate",
+    "prompt": "What is the difference between HTTP 401 Unauthorized and 403 Forbidden?",
+    "options": [
+      "401 means missing/invalid authentication; 403 means authenticated but not permitted",
+      "401 is for POST; 403 is for GET",
+      "403 means the server crashed",
+      "They are identical"
+    ],
+    "correct_answer": "401 means missing/invalid authentication; 403 means authenticated but not permitted",
+    "explanation": "401 challenges identity; 403 denies access to a verified user lacking permission.",
+    "real_world_takeaway": "Return 401 on expired JWTs and 403 when a user requests another student's ID.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "auth",
+      "http"
+    ]
+  }
+]

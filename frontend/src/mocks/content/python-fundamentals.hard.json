@@ -1,0 +1,150 @@
+[
+  {
+    "id": "py-h1",
+    "type": "code_output",
+    "level": "hard",
+    "prompt": "What does `print([f() for f in fns])` output?",
+    "code": {
+      "language": "python",
+      "source": "fns = [lambda: i for i in range(3)]\nprint([f() for f in fns])"
+    },
+    "options": ["[2, 2, 2]", "[0, 1, 2]", "[0, 0, 0]", "NameError"],
+    "correct_answer": "[2, 2, 2]",
+    "explanation": "Closures capture the variable `i` itself, not its value at creation time. When called after the loop finishes, `i` is `2`.",
+    "real_world_takeaway": "Registering callbacks or retry handlers inside loops can run every handler with the final loop config.",
+    "wrong_option_reasons": {
+      "[0, 1, 2]": "That only occurs if each lambda binds `i=i` as a default argument.",
+      "[0, 0, 0]": "The loop updates `i` to `2` before the lambdas are invoked.",
+      "NameError": "List comprehension scope keeps `i` alive inside the closure cell."
+    },
+    "tags": ["closures", "late_binding"]
+  },
+  {
+    "id": "py-h2",
+    "type": "bug_fix",
+    "level": "hard",
+    "prompt": "Fix the closure factory so `[f() for f in fns]` prints `[0, 1, 2]`.",
+    "code": {
+      "language": "python",
+      "source": "fns = [lambda: i for i in range(3)]"
+    },
+    "options": [
+      "fns = [lambda i=i: i for i in range(3)]",
+      "fns = [lambda: int(i) for i in range(3)]",
+      "fns = list(lambda: i for i in range(3))",
+      "fns = [lambda: i + 0 for i in range(3)]"
+    ],
+    "correct_answer": "fns = [lambda i=i: i for i in range(3)]",
+    "explanation": "Default arguments are evaluated at function definition time, freezing each iteration's value.",
+    "real_world_takeaway": "Binding parameters explicitly (or using `functools.partial`) prevents subtle callback bugs.",
+    "wrong_option_reasons": {
+      "fns = [lambda: int(i) for i in range(3)]": "`i` is still looked up when the lambda runs, so it still evaluates to `2`.",
+      "fns = list(lambda: i for i in range(3))": "Converting a generator expression to a list does not change closure binding.",
+      "fns = [lambda: i + 0 for i in range(3)]": "Arithmetic inside the lambda body is still deferred until call time."
+    },
+    "tags": ["bug_fix", "closures"]
+  },
+  {
+    "id": "py-h3",
+    "type": "multi_select",
+    "level": "hard",
+    "prompt": "Select ALL statements that are TRUE when choosing a Python data structure for a high-throughput membership lookup over 100,000 user IDs.",
+    "options": [
+      "`set` provides average O(1) membership checks using hashing",
+      "`list` membership (`x in ids`) scans linearly in O(n) worst-case time",
+      "`set` preserves guaranteed insertion order just like a `list`",
+      "Keys in a `dict` must be hashable (immutable), so a plain `list` cannot be a key"
+    ],
+    "correct_answers": [
+      "`set` provides average O(1) membership checks using hashing",
+      "`list` membership (`x in ids`) scans linearly in O(n) worst-case time",
+      "Keys in a `dict` must be hashable (immutable), so a plain `list` cannot be a key"
+    ],
+    "explanation": "Hash-based `set`/`dict` structures give average O(1) lookups with hashable keys, while `list` scans linearly. Python `set` does not preserve insertion order.",
+    "real_world_takeaway": "Converting repeated blocklist lookups from `list` to `set` removes hidden O(n²) bottlenecks in batch jobs.",
+    "wrong_option_reasons": {
+      "`set` preserves guaranteed insertion order just like a `list`": "Only `dict` (since Python 3.7) and sequences preserve insertion order; `set` does not."
+    },
+    "tags": ["performance", "hashing"]
+  },
+  {
+    "id": "py-h4",
+    "type": "code_output",
+    "level": "hard",
+    "prompt": "What does this dictionary comprehension output?",
+    "code": {
+      "language": "python",
+      "source": "scores = [(\"ana\", 82), (\"bo\", 91), (\"ana\", 95)]\nlatest = {k: v for k, v in scores}\nprint(latest[\"ana\"], len(latest))"
+    },
+    "options": ["95 2", "82 2", "95 3", "KeyError"],
+    "correct_answer": "95 2",
+    "explanation": "Duplicate keys overwrite earlier values during iteration, so `'ana'` becomes `95` and the dict holds 2 unique keys.",
+    "real_world_takeaway": "Convenient for keeping the latest event per ID when input rows are ordered oldest-to-newest.",
+    "wrong_option_reasons": {
+      "82 2": "Later pairs overwrite earlier pairs with the same key.",
+      "95 3": "Dictionaries cannot hold two entries with the identical key `'ana'`.",
+      "KeyError": "`'ana'` is present in the resulting dictionary."
+    },
+    "tags": ["dicts", "comprehensions"]
+  },
+  {
+    "id": "py-h5",
+    "type": "case_study",
+    "level": "hard",
+    "prompt": "Review this webhook deduplication case study and answer both linked questions.",
+    "scenario": {
+      "industry": "Finance",
+      "text": "A payment webhook receiver stores seen `event_id` strings in a module-level Python `list` and checks `if event_id in seen:` on every request. Over time, latency grows as the list expands, and each worker restart clears memory."
+    },
+    "sub_questions": [
+      {
+        "id": "py-h5-a",
+        "prompt": "Which in-process change removes the linear scan bottleneck while bounding memory?",
+        "options": [
+          "Replace the list with a bounded `OrderedDict` or LRU cache of recent IDs",
+          "Sort the list after every append and continue scanning with `in`",
+          "Store tuples instead of strings inside the same list"
+        ],
+        "correct_answer": "Replace the list with a bounded `OrderedDict` or LRU cache of recent IDs",
+        "explanation": "An `OrderedDict`/LRU cache supports O(1) lookups and evicts old IDs to keep memory bounded."
+      },
+      {
+        "id": "py-h5-b",
+        "prompt": "Why does an in-memory Python `set` alone still fail for production payment deduplication across restarts?",
+        "options": [
+          "It is lost on process restart and is not shared across multiple workers",
+          "Python sets cannot store UUID strings",
+          "Sets delete entries automatically after 60 seconds"
+        ],
+        "correct_answer": "It is lost on process restart and is not shared across multiple workers",
+        "explanation": "Durable idempotency across workers and restarts requires external storage (e.g., a database unique constraint)."
+      }
+    ],
+    "explanation": "Fast local data structures solve CPU lookup cost, while durable shared stores solve restart and multi-worker correctness.",
+    "real_world_takeaway": "Separate algorithmic lookup cost from distributed durability when designing webhook handlers.",
+    "tags": ["case_study", "design", "caching"]
+  },
+  {
+    "id": "py-h6",
+    "type": "scenario",
+    "level": "hard",
+    "scenario": {
+      "industry": "Automation",
+      "text": "A nightly job processes a 5 GB CSV file. Currently it calls `rows = list(csv.DictReader(f))` before filtering for rows marked `status == 'failed'`."
+    },
+    "prompt": "Which refactor keeps peak memory usage flat as the file grows?",
+    "options": [
+      "Iterate lazily over `csv.DictReader(f)` (or a generator) and yield only failed rows",
+      "Convert `rows` to a `tuple` right after calling `list(...)`",
+      "Read the whole file with `f.read().splitlines()` first"
+    ],
+    "correct_answer": "Iterate lazily over `csv.DictReader(f)` (or a generator) and yield only failed rows",
+    "explanation": "Streaming row-by-row holds only one record in memory at a time instead of loading the entire 5 GB file.",
+    "real_world_takeaway": "Generators turn memory-crashing batch scripts into constant-memory streaming pipelines.",
+    "wrong_option_reasons": {
+      "Convert `rows` to a `tuple` right after calling `list(...)`": "That still holds the entire dataset in RAM and briefly doubles memory during conversion.",
+      "Read the whole file with `f.read().splitlines()` first": "Loading the raw file string plus split lines consumes even more RAM."
+    },
+    "tags": ["generators", "memory"]
+  }
+]

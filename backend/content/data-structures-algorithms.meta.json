@@ -1,0 +1,81 @@
+{
+  "topic": {
+    "topic_id": "data-structures-algorithms",
+    "name": "Data Structures & Algorithms",
+    "subject": "Computer Science",
+    "description": "Hash maps, two pointers, sliding windows, stacks, trees, and Big-O time/space trade-offs.",
+    "difficulty": 3,
+    "where_used": "Coding interviews, rate limiters, search autocomplete, caching, and graph routing."
+  },
+  "real_world": [
+    {
+      "industry": "Infrastructure",
+      "role": "Systems Engineer",
+      "scenario_title": "O(1) Rate-Limiter Lookups",
+      "how_concept_is_used": "Hash maps track per-user request timestamps in constant average time instead of scanning an array.",
+      "example": "counts[user_id] = counts.get(user_id, 0) + 1",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "Streaming",
+      "role": "Backend Engineer",
+      "scenario_title": "Sliding Window Anomaly Detection",
+      "how_concept_is_used": "A deque or two-pointer window tracks moving averages in O(n) without recomputing sums.",
+      "example": "window_sum += nums[r] - nums[l]",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "Search",
+      "role": "Platform Engineer",
+      "scenario_title": "BFS Shortest Dependency Path",
+      "how_concept_is_used": "Breadth-first search finds the fewest hops in an unweighted service dependency graph.",
+      "example": "queue = deque([(start, 0)])",
+      "level_hint": "hard"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "dsa-ch-b1",
+        "title": "Two-Sum in O(n) time",
+        "goal": "Return indices of two numbers adding up to target using a dictionary instead of nested loops.",
+        "target_minutes": "10 min",
+        "starter_code": "def two_sum(nums: list[int], target: int) -> tuple[int, int] | None:\n    seen = {}\n    pass",
+        "language": "python",
+        "checklist": [
+          "Store value -> index in seen",
+          "Check target - num before inserting"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "dsa-ch-i1",
+        "title": "Balanced parentheses validator",
+        "goal": "Use a stack to verify nested (), [], and {} brackets.",
+        "target_minutes": "12 min",
+        "starter_code": "def is_valid_brackets(s: str) -> bool:\n    stack = []\n    pass",
+        "language": "python",
+        "checklist": [
+          "Push opening brackets",
+          "Match closing brackets against stack top",
+          "Return len(stack) == 0"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "dsa-ch-h1",
+        "title": "Longest substring without repeating chars",
+        "goal": "Use a sliding window with a last-seen index map in O(n) time.",
+        "target_minutes": "15 min",
+        "starter_code": "def longest_unique(s: str) -> int:\n    last_seen = {}\n    left = best = 0\n    pass",
+        "language": "python",
+        "checklist": [
+          "Move left pointer to max(left, last_seen[ch] + 1)",
+          "Update best window length each step"
+        ]
+      }
+    ]
+  }
+}

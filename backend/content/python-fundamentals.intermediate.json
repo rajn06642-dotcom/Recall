@@ -1,0 +1,144 @@
+[
+  {
+    "id": "py-i1",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What does `print(b)` output after running both calls below?",
+    "code": {
+      "language": "python",
+      "source": "def add_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags\n\na = add_tag(\"web\")\nb = add_tag(\"api\")\nprint(b)"
+    },
+    "hint": "Default argument lists in Python are created once when the function is defined.",
+    "options": ["['web', 'api']", "['api']", "['web']", "TypeError"],
+    "correct_answer": "['web', 'api']",
+    "explanation": "Because `tags=[]` is evaluated once at definition time, both calls mutate the same list object.",
+    "real_world_takeaway": "In web backends, mutable defaults can accidentally leak data between unrelated user requests.",
+    "wrong_option_reasons": {
+      "['api']": "A fresh list would only be created if `tags=None` were used with an internal check.",
+      "['web']": "The second call appends `'api'` to the shared list.",
+      "TypeError": "Appending strings to a default list is syntactically valid Python."
+    },
+    "tags": ["functions", "mutability"]
+  },
+  {
+    "id": "py-i2",
+    "type": "bug_fix",
+    "level": "intermediate",
+    "prompt": "Choose the fix that prevents tags from leaking across separate calls to `add_tag`.",
+    "code": {
+      "language": "python",
+      "source": "def add_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags"
+    },
+    "options": [
+      "Use `tags=None` and initialize `if tags is None: tags = []` inside the function",
+      "Change `tags=[]` to `tags=()` and keep calling `tags.append(tag)`",
+      "Replace `return tags` with `return list`",
+      "Add `global tags` at the top of the function body"
+    ],
+    "correct_answer": "Use `tags=None` and initialize `if tags is None: tags = []` inside the function",
+    "explanation": "Initializing a new list inside the function body guarantees each call starts cleanly unless the caller passes one.",
+    "real_world_takeaway": "Using `None` sentinels for mutable defaults is a standard safeguard across Python service code.",
+    "wrong_option_reasons": {
+      "Change `tags=[]` to `tags=()` and keep calling `tags.append(tag)`": "Tuples are immutable and raise `AttributeError` on `.append()`.",
+      "Replace `return tags` with `return list`": "That returns the built-in `list` class instead of the items.",
+      "Add `global tags` at the top of the function body": "Global state makes cross-request leakage worse, not better."
+    },
+    "tags": ["bug_fix", "functions"]
+  },
+  {
+    "id": "py-i3",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What does `print(len(base), base[-1])` display?",
+    "code": {
+      "language": "python",
+      "source": "base = [1, 2, 3]\nalias = base\nalias.append(4)\nprint(len(base), base[-1])"
+    },
+    "hint": "Assignment binds another name to the same list object; it does not copy it.",
+    "options": ["4 4", "3 3", "4 3", "3 4"],
+    "correct_answer": "4 4",
+    "explanation": "`alias` and `base` reference the exact same list, so mutating `alias` changes `base` too.",
+    "real_world_takeaway": "Use `.copy()` or `list(base)` before transforming shared config lists in memory.",
+    "wrong_option_reasons": {
+      "3 3": "That would happen only if `alias = base.copy()` had been used.",
+      "4 3": "Appending `4` puts `4` at the end (`base[-1]`).",
+      "3 4": "The length increases by 1 when an item is appended."
+    },
+    "tags": ["lists", "references"]
+  },
+  {
+    "id": "py-i4",
+    "type": "scenario",
+    "level": "intermediate",
+    "scenario": {
+      "industry": "Web",
+      "text": "An order import script parses 2,000 rows from a partner webhook. Occasionally a row has an empty string for `quantity`. The script wraps the entire loop in a single `try/except Exception: pass` block, and finance later reports missing orders with no alert."
+    },
+    "prompt": "What is the best improvement to make error handling safe and observable?",
+    "options": [
+      "Handle `ValueError` per row inside the loop, log the bad row ID, and continue processing valid rows",
+      "Remove all `try/except` blocks so the script stays quiet",
+      "Wrap the script in a second outer `except Exception: pass` for extra safety",
+      "Convert all quantities to strings so arithmetic errors stop occurring"
+    ],
+    "correct_answer": "Handle `ValueError` per row inside the loop, log the bad row ID, and continue processing valid rows",
+    "explanation": "Scoping exception handling to the single failing row while logging details prevents silent data loss and keeps valid rows moving.",
+    "real_world_takeaway": "Never swallow broad exceptions silently in ingestion jobs; catch narrowly and record actionable context.",
+    "wrong_option_reasons": {
+      "Remove all `try/except` blocks so the script stays quiet": "An uncaught exception aborts the entire batch at the first bad row.",
+      "Wrap the script in a second outer `except Exception: pass` for extra safety": "Redundant silent catches hide real outages even further.",
+      "Convert all quantities to strings so arithmetic errors stop occurring": "Storing numeric quantities as strings corrupts downstream totals."
+    },
+    "tags": ["errors", "observability"]
+  },
+  {
+    "id": "py-i5",
+    "type": "code_output",
+    "level": "intermediate",
+    "prompt": "What does `setdefault` print here?",
+    "code": {
+      "language": "python",
+      "source": "d = {\"a\": 1}\nprint(d.setdefault(\"b\", 2), d)"
+    },
+    "options": [
+      "2 {'a': 1, 'b': 2}",
+      "None {'a': 1}",
+      "2 {'a': 1}",
+      "1 {'a': 1, 'b': 2}"
+    ],
+    "correct_answer": "2 {'a': 1, 'b': 2}",
+    "explanation": "`setdefault` inserts `'b': 2` because `'b'` is missing, and returns the resulting value `2`.",
+    "real_world_takeaway": "Useful when grouping items into dictionary buckets before introducing `collections.defaultdict`.",
+    "wrong_option_reasons": {
+      "None {'a': 1}": "`.setdefault()` mutates the dict and returns the value, unlike `.get()` without default.",
+      "2 {'a': 1}": "Unlike `.get('b', 2)`, `.setdefault()` actually inserts the key.",
+      "1 {'a': 1, 'b': 2}": "It returns the value associated with `'b'`, not `'a'`."
+    },
+    "tags": ["dicts", "methods"]
+  },
+  {
+    "id": "py-i6",
+    "type": "bug_fix",
+    "level": "intermediate",
+    "prompt": "A filter helper intends to keep only even numbers from `nums`, but returns an empty list or wrong items. Which comprehension fixes it?",
+    "code": {
+      "language": "python",
+      "source": "nums = [1, 2, 3]\n# Goal: [2]"
+    },
+    "options": [
+      "[x for x in nums if x % 2 == 0]",
+      "[x for x in nums if x % 2 == 1]",
+      "[x % 2 == 0 for x in nums]",
+      "[nums[x] for x in nums if x == 2]"
+    ],
+    "correct_answer": "[x for x in nums if x % 2 == 0]",
+    "explanation": "The `if x % 2 == 0` filter keeps only values evenly divisible by 2, returning `[2]`.",
+    "real_world_takeaway": "Keeping filter logic readable in list comprehensions reduces accidental boolean-mask bugs.",
+    "wrong_option_reasons": {
+      "[x for x in nums if x % 2 == 1]": "That keeps odd numbers (`[1, 3]`).",
+      "[x % 2 == 0 for x in nums]": "That returns booleans (`[False, True, False]`), not the values.",
+      "[nums[x] for x in nums if x == 2]": "Using values as indices breaks when numbers exceed list length."
+    },
+    "tags": ["lists", "comprehensions"]
+  }
+]

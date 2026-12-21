@@ -1,0 +1,81 @@
+{
+  "topic": {
+    "topic_id": "prompt-engineering",
+    "name": "Prompt Engineering & LLM Reasoning",
+    "subject": "Generative AI",
+    "description": "Structured JSON outputs, few-shot prompting, chain-of-thought reasoning, and hallucination guardrails.",
+    "difficulty": 3,
+    "where_used": "AI copilots, RAG pipelines, automated grading, structured extraction, and agentic workflows."
+  },
+  "real_world": [
+    {
+      "industry": "EdTech",
+      "role": "GenAI Engineer",
+      "scenario_title": "Schema-Constrained Quiz Generation",
+      "how_concept_is_used": "Pairing Pydantic response schemas with Gemini prevents malformed JSON and guarantees every MCQ has 4 options and an explanation.",
+      "example": "client.generate_structured(prompt=p, schema=QuizPayload, temperature=0.3)",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "Support",
+      "role": "Applied AI Engineer",
+      "scenario_title": "Few-Shot Ticket Routing",
+      "how_concept_is_used": "Providing 3 labeled edge-case examples stabilizes classification accuracy without fine-tuning weights.",
+      "example": "Input: 'Refund stuck 10d' -> {'team': 'billing', 'urgency': 'high'}",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "Healthcare",
+      "role": "AI Safety Lead",
+      "scenario_title": "Blind Verifier Self-Check",
+      "how_concept_is_used": "A second independent LLM call verifies claims without seeing the author's answer key, catching subtle hallucinations.",
+      "example": "if verifier_choice != author_choice: drop_question()",
+      "level_hint": "hard"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "pe-ch-b1",
+        "title": "Enforce a strict JSON prompt template",
+        "goal": "Format a prompt string that specifies role, task, constraints, and exact output keys.",
+        "target_minutes": "8 min",
+        "starter_code": "def build_prompt(topic: str, count: int) -> str:\n    # Include role, constraints, and JSON keys\n    pass\n\nprint(build_prompt('Lists', 3))",
+        "language": "python",
+        "checklist": [
+          "Include role and explicit count",
+          "List required JSON keys",
+          "Avoid vague open-ended instructions"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "pe-ch-i1",
+        "title": "Design a few-shot prompt builder",
+        "goal": "Build a helper that formats input/output demonstration pairs before the live query.",
+        "target_minutes": "12 min",
+        "starter_code": "examples = [('Slow query', 'databases'), ('Null pointer', 'backend')]\ndef few_shot(query: str) -> str:\n    pass",
+        "language": "python",
+        "checklist": [
+          "Format each example consistently",
+          "Append the target query at the end"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "pe-ch-h1",
+        "title": "Implement a prompt-injection sanitizer",
+        "goal": "Strip or delimit untrusted user input so instructions inside data cannot override system rules.",
+        "target_minutes": "15 min",
+        "starter_code": "def wrap_untrusted(user_text: str) -> str:\n    # Wrap with clear XML/delimiter tags and escape closing tags\n    pass",
+        "language": "python",
+        "checklist": [
+          "Escape closing delimiter tags",
+          "Clearly separate instructions from untrusted data"
+        ]
+      }
+    ]
+  }
+}

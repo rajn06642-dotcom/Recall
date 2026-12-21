@@ -1,0 +1,42 @@
+{
+  "total_attempts": 9,
+  "average_accuracy": 71,
+  "overall_retention": 72,
+  "topics_at_risk": 2,
+  "total_study_minutes": 60,
+  "streak_days": 4,
+  "accuracy_trend": [
+    {
+      "date": "Dec 19",
+      "accuracy": 83
+    }
+  ],
+  "topics": [
+    {
+      "topic_id": "python-fundamentals",
+      "name": "Python Fundamentals",
+      "risk": "high",
+      "probability": 0.72,
+      "retention_estimate": 43,
+      "days_since_revision": 3
+    }
+  ],
+  "mastery_matrix": [
+    {
+      "topic_id": "python-fundamentals",
+      "topic_name": "Python Fundamentals",
+      "level": "beginner",
+      "accuracy": 83,
+      "risk": "low",
+      "retention_estimate": 84,
+      "unlocked": true
+    }
+  ],
+  "behaviour_insights": [
+    {
+      "kind": "warning",
+      "title": "High forgetting risk",
+      "detail": "Review soon."
+    }
+  ]
+}

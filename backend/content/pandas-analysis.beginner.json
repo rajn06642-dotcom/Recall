@@ -1,0 +1,132 @@
+[
+  {
+    "id": "pd-b1",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "What dictionary does `df.isna().sum().to_dict()` print?",
+    "code": {
+      "language": "python",
+      "source": "df = pd.DataFrame({\"city\": [\"NYC\", None, \"LA\"], \"orders\": [4, 2, None]})\nprint(df.isna().sum().to_dict())"
+    },
+    "hint": "Each column counts how many `None`/`NaN` entries it contains.",
+    "options": [
+      "{'city': 1, 'orders': 1}",
+      "{'city': 2, 'orders': 2}",
+      "{'city': 0, 'orders': 1}",
+      "{'city': 1, 'orders': 0}"
+    ],
+    "correct_answer": "{'city': 1, 'orders': 1}",
+    "explanation": "`df.isna()` marks missing entries as `True` (1) and `.sum()` totals them per column: 1 in `city`, 1 in `orders`.",
+    "real_world_takeaway": "Null audits are the first check in most analytics pipelines before feeding metrics to stakeholders.",
+    "wrong_option_reasons": {
+      "{'city': 2, 'orders': 2}": "That counts non-null values (like `.notna().sum()`), not missing values.",
+      "{'city': 0, 'orders': 1}": "`None` in the `city` column counts as missing in Pandas.",
+      "{'city': 1, 'orders': 0}": "`None` in the numeric `orders` column becomes `NaN` and counts as missing."
+    },
+    "tags": ["cleaning", "missing_values"]
+  },
+  {
+    "id": "pd-b2",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "What does this `value_counts()` expression print?",
+    "code": {
+      "language": "python",
+      "source": "s = pd.Series([\"card\", \"upi\", \"card\", \"cash\"])\nprint(s.value_counts().index[0], int(s.value_counts().iloc[0]))"
+    },
+    "hint": "`value_counts()` sorts categories from most frequent to least frequent by default.",
+    "options": ["card 2", "upi 1", "cash 1", "card 4"],
+    "correct_answer": "card 2",
+    "explanation": "`'card'` appears twice, making it the first index entry with count `2`.",
+    "real_world_takeaway": "Quickly summarizes categorical columns like payment methods, traffic sources, or error codes.",
+    "wrong_option_reasons": {
+      "upi 1": "`value_counts()` sorts by frequency descending, not alphabetically or by appearance.",
+      "cash 1": "`'cash'` only occurs once and appears near the bottom.",
+      "card 4": "4 is the total series length, not the frequency of `'card'`."
+    },
+    "tags": ["series", "aggregation"]
+  },
+  {
+    "id": "pd-b3",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which Pandas method removes duplicate rows based on a specific column `email`?",
+    "hint": "Think of the method name that literally describes dropping duplicates.",
+    "options": [
+      "df.drop_duplicates(subset=['email'])",
+      "df.dropna(subset=['email'])",
+      "df.unique('email')",
+      "df.groupby('email').drop()"
+    ],
+    "correct_answer": "df.drop_duplicates(subset=['email'])",
+    "explanation": "`drop_duplicates(subset=['email'])` keeps one row per distinct email address.",
+    "real_world_takeaway": "Essential when deduplicating user sign-up exports or CRM contact sheets.",
+    "wrong_option_reasons": {
+      "df.dropna(subset=['email'])": "`dropna` only removes rows with missing values, not duplicates.",
+      "df.unique('email')": "DataFrames do not have a `.unique()` method (Series does).",
+      "df.groupby('email').drop()": "GroupBy objects do not provide a `.drop()` method."
+    },
+    "tags": ["cleaning", "deduplication"]
+  },
+  {
+    "id": "pd-b4",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which accessor selects rows by boolean condition AND column name cleanly without chained indexing?",
+    "hint": "It is label-based indexing.",
+    "options": [
+      "df.loc[df['status'] == 'paid', 'amount']",
+      "df.sort_values('amount')",
+      "df.rename(columns={'status': 'amount'})",
+      "df.T['paid']"
+    ],
+    "correct_answer": "df.loc[df['status'] == 'paid', 'amount']",
+    "explanation": "`df.loc[rows, cols]` selects rows and columns in a single explicit operation.",
+    "real_world_takeaway": "Single-step `.loc` avoids ambiguous chained copies when cleaning subsets of data.",
+    "wrong_option_reasons": {
+      "df.sort_values('amount')": "Sorting reorders rows instead of selecting matching ones.",
+      "df.rename(columns={'status': 'amount'})": "Renaming alters column headers, not row filtering.",
+      "df.T['paid']": "Transposing flips rows and columns and does not filter by status values."
+    },
+    "tags": ["indexing", "loc"]
+  },
+  {
+    "id": "pd-b5",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which `how` option in `users.merge(orders, on='id', how=...)` keeps every user even when they have no matching order?",
+    "hint": "Think of keeping all rows from the left DataFrame (`users`).",
+    "options": ["how='left'", "how='inner'", "how='right'", "how='cross'"],
+    "correct_answer": "how='left'",
+    "explanation": "A left merge retains all rows from the left table (`users`) and fills unmatched right columns with `NaN`.",
+    "real_world_takeaway": "Prevents silently dropping inactive customers when building retention cohorts.",
+    "wrong_option_reasons": {
+      "how='inner'": "Inner merge drops users who have zero matching orders.",
+      "how='right'": "Right merge keeps every order, even if user records are missing.",
+      "how='cross'": "Cross merge forms a Cartesian product without matching on `id`."
+    },
+    "tags": ["merge", "joins"]
+  },
+  {
+    "id": "pd-b6",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which Pandas call replaces missing numeric values in column `age` with `0`?",
+    "hint": "Fill NA values using a specific Series method.",
+    "options": [
+      "df['age'].fillna(0)",
+      "df['age'].dropna(0)",
+      "df['age'].isna(0)",
+      "df['age'].replace_empty(0)"
+    ],
+    "correct_answer": "df['age'].fillna(0)",
+    "explanation": "`fillna(0)` substitutes `0` wherever `NaN`/`None` appears in the column.",
+    "real_world_takeaway": "Always document imputation choices (0 vs median) because `0` can skew averages.",
+    "wrong_option_reasons": {
+      "df['age'].dropna(0)": "`dropna` deletes rows instead of filling missing values.",
+      "df['age'].isna(0)": "`isna()` takes no fill argument and returns booleans.",
+      "df['age'].replace_empty(0)": "Pandas has no `.replace_empty()` method."
+    },
+    "tags": ["cleaning", "imputation"]
+  }
+]

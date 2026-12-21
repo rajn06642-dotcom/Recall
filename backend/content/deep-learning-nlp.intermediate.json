@@ -1,0 +1,22 @@
+[
+  {
+    "id": "dl-i1",
+    "type": "mcq",
+    "level": "intermediate",
+    "prompt": "Why do we subtract `max(logits)` before computing `exp(x)` in softmax?",
+    "options": [
+      "To prevent floating-point overflow while keeping probabilities identical",
+      "To turn classification into regression",
+      "To double the learning rate",
+      "To remove all negative gradients"
+    ],
+    "correct_answer": "To prevent floating-point overflow while keeping probabilities identical",
+    "explanation": "Shifting all logits by a constant cancels out in the softmax numerator/denominator ratio.",
+    "real_world_takeaway": "Always use log-sum-exp / max-shifted softmax in production numerical code.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "softmax",
+      "stability"
+    ]
+  }
+]

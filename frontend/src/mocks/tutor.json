@@ -1,0 +1,96 @@
+{
+  "by_topic": {
+    "python-fundamentals": {
+      "beginner": "Think of a **Python dict** like a labeled filing cabinet—it maps directly to JSON objects from web APIs. Use `user.get('team', 'general')` when a key might be missing, and remember slicing `nums[1:4]` includes index 1 but stops before index 4.",
+      "intermediate": "At the intermediate level, watch **mutability and scope**:\n- Default parameters like `tags=[]` are evaluated once at function definition time—always use `tags=None` and create a fresh list inside.\n- Assignment (`alias = base`) shares the same list object; use `.copy()` when transforming.\n- Catch specific errors like `ValueError` per row rather than silent `except Exception: pass`.",
+      "hard": "**Hard scenario — Webhook deduplication:** Checking `event_id in seen_list` scans linearly in O(n) time and grows without bound. Use a bounded `OrderedDict`/LRU cache for fast local lookup, and persist event IDs in a shared database with a unique constraint so restarts and multiple workers stay idempotent."
+    },
+    "pandas-analysis": {
+      "beginner": "Start every Pandas notebook by inspecting nulls (`df.isna().sum()`) and category frequencies (`s.value_counts()`). Use `how='left'` when merging if you want to keep unmatched rows from your primary table.",
+      "intermediate": "Combine `groupby()` and `merge()` carefully: check row counts before and after every merge so one-to-many expansions do not skew entity averages. Always use `df.loc[mask].copy()` before mutating filtered subsets.",
+      "hard": "**Hard scenario — Silent ETL drift:** Two duplicate keys on both sides of an inner merge produce a Cartesian multiplication (2×2 = 4 rows). Pass `validate='one_to_many'` or `'many_to_one'` to fail loudly, and use `transform('mean')` to attach group baselines without collapsing rows."
+    },
+    "ml-basics": {
+      "beginner": "On imbalanced data (95 zeros, 5 ones), predicting `0` everywhere scores `0.95` accuracy while catching `0` positives (`tp=0`). Always separate a test set to measure honest generalization, not memorization.",
+      "intermediate": "Track **precision** (`TP / (TP + FP)`) and **recall** (`TP / (TP + FN)`) together. Put scaling (`StandardScaler`) strictly inside a `Pipeline` fit only on `X_train` so test statistics never leak into training.",
+      "hard": "**Hard scenario — Time-aware churn audit:** Random row splits across weekly user snapshots leak both user identity and future periods into training. Remove post-outcome columns (like `cancellation_email_sent_at`), split chronologically, and pick thresholds based on false-positive review cost vs missed events."
+    },
+    "sql-applications": {
+      "beginner": "Remember the SQL execution order mentally: `WHERE` filters individual rows before grouping, `COUNT(*)` counts every row while `COUNT(col)` skips `NULL`, and `NULL` checks require `IS NULL` (never `= NULL`).",
+      "intermediate": "When counting optional child rows after a `LEFT JOIN`, use `COUNT(o.id)` instead of `COUNT(*)` so customers with no orders show `0`. Put row filters in `WHERE` and aggregate filters in `HAVING`.",
+      "hard": "**Hard scenario — Query plans & outer joins:** Putting `o.status = 'paid'` inside `WHERE` turns a `LEFT JOIN` into an `INNER JOIN`; move it into `ON` to preserve zeros. Run `EXPLAIN QUERY PLAN` to catch `SCAN events` and verify sargable indexes turn it into `SEARCH ... USING INDEX`."
+    }
+  },
+  "generated_quizzes": {
+    "python-fundamentals": [
+      {
+        "id": "ai-py-1",
+        "question": "Why should Python function defaults use `None` instead of `[]`?",
+        "options": [
+          "Default list objects are created once and shared across calls",
+          "Empty lists cannot be appended to inside functions",
+          "Python forbids lists as arguments completely",
+          "Using None runs the function in parallel automatically"
+        ],
+        "correct_answer": "Default list objects are created once and shared across calls",
+        "explanation": "Evaluating `tags=[]` at definition time lets mutations leak from one call into the next."
+      }
+    ],
+    "pandas-analysis": [
+      {
+        "id": "ai-pd-1",
+        "question": "Which merge argument catches unexpected duplicate keys immediately?",
+        "options": [
+          "validate='many_to_one' (or 'one_to_one' / 'one_to_many')",
+          "sort=True",
+          "copy=False",
+          "suffixes=('_l', '_r')"
+        ],
+        "correct_answer": "validate='many_to_one' (or 'one_to_one' / 'one_to_many')",
+        "explanation": "`validate=` raises a MergeError instead of silently multiplying rows."
+      }
+    ],
+    "ml-basics": [
+      {
+        "id": "ai-ml-1",
+        "question": "Which split prevents future user events from leaking into past predictions?",
+        "options": [
+          "A chronological (time-based) split",
+          "A random shuffled split with a fixed seed",
+          "Fitting a scaler before splitting",
+          "Oversampling before cross-validation"
+        ],
+        "correct_answer": "A chronological (time-based) split",
+        "explanation": "Training on earlier dates and testing on later dates mirrors real deployment."
+      }
+    ],
+    "sql-applications": [
+      {
+        "id": "ai-sql-1",
+        "question": "Where should a right-table filter go to keep unmatched LEFT JOIN rows?",
+        "options": [
+          "Inside the ON clause",
+          "Inside the WHERE clause",
+          "Inside ORDER BY",
+          "Inside LIMIT"
+        ],
+        "correct_answer": "Inside the ON clause",
+        "explanation": "Filtering the right table in WHERE discards padded NULL rows from the left table."
+      }
+    ],
+    "default": [
+      {
+        "id": "ai-def-1",
+        "question": "Why does spaced repetition help long-term retention?",
+        "options": [
+          "Retrieving concepts just as forgetting begins strengthens recall pathways",
+          "Reviewing only once prevents all forgetting",
+          "Random cramming removes the need for practice",
+          "Skipping weak topics improves accuracy automatically"
+        ],
+        "correct_answer": "Retrieving concepts just as forgetting begins strengthens recall pathways",
+        "explanation": "Effortful retrieval spaced over time reinforces memory more effectively than massed review."
+      }
+    ]
+  }
+}

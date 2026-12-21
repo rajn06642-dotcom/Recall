@@ -1,0 +1,126 @@
+{
+  "quiz_id": "quiz-python-fundamentals-beginner",
+  "topic_id": "python-fundamentals",
+  "topic_name": "Python Fundamentals",
+  "where_used": "Backend APIs, automation scripts, data pipelines, and CLI developer tools.",
+  "level": "beginner",
+  "source": "bank",
+  "multi_select_scoring": "all-or-nothing",
+  "hints_allowed": null,
+  "questions": [
+    {
+      "id": "py-b1",
+      "type": "code_output",
+      "level": "beginner",
+      "prompt": "What does this Python snippet print?",
+      "tags": [
+        "dicts",
+        "safety"
+      ],
+      "code": {
+        "language": "python",
+        "source": "user = {\"name\": \"Maya\", \"role\": \"analyst\"}\nprint(user.get(\"team\", \"general\"))"
+      },
+      "hint": "The second argument to dict.get() is returned when the key does not exist.",
+      "options": [
+        "general",
+        "None",
+        "KeyError",
+        "analyst"
+      ]
+    },
+    {
+      "id": "py-b2",
+      "type": "code_output",
+      "level": "beginner",
+      "prompt": "What is printed by this list slice?",
+      "tags": [
+        "lists",
+        "slicing"
+      ],
+      "code": {
+        "language": "python",
+        "source": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:4])"
+      },
+      "hint": "Python slices include the start index and stop just before the end index.",
+      "options": [
+        "[20, 30, 40]",
+        "[10, 20, 30, 40]",
+        "[20, 30, 40, 50]",
+        "[10, 20, 30]"
+      ]
+    },
+    {
+      "id": "py-b3",
+      "type": "code_output",
+      "level": "beginner",
+      "prompt": "What does calling `print(greet(\"Sam\"))` output?",
+      "tags": [
+        "functions",
+        "return"
+      ],
+      "code": {
+        "language": "python",
+        "source": "def greet(name):\n    msg = f\"Hi, {name}\"\n\nprint(greet(\"Sam\"))"
+      },
+      "hint": "Check whether the function has a `return` statement.",
+      "options": [
+        "None",
+        "Hi, Sam",
+        "NameError",
+        "msg"
+      ]
+    },
+    {
+      "id": "py-b4",
+      "type": "mcq",
+      "level": "beginner",
+      "prompt": "Which Python data structure maps keys directly to values and aligns naturally with JSON objects?",
+      "tags": [
+        "dicts",
+        "json"
+      ],
+      "hint": "Think of `{ \"key\": \"value\" }` syntax.",
+      "options": [
+        "dict",
+        "tuple",
+        "set",
+        "list"
+      ]
+    },
+    {
+      "id": "py-b5",
+      "type": "mcq",
+      "level": "beginner",
+      "prompt": "Which exception block should surround converting user input string `'abc'` with `int(text)` to prevent a crash?",
+      "tags": [
+        "errors",
+        "validation"
+      ],
+      "hint": "Converting non-numeric text raises an error about the value, not the type.",
+      "options": [
+        "try / except ValueError",
+        "try / except ZeroDivisionError",
+        "try / except KeyError",
+        "try / except IndexError"
+      ]
+    },
+    {
+      "id": "py-b6",
+      "type": "mcq",
+      "level": "beginner",
+      "prompt": "Which statement correctly checks whether a key `'email'` exists in dictionary `profile`?",
+      "tags": [
+        "dicts",
+        "syntax"
+      ],
+      "hint": "Membership testing uses a single readable keyword.",
+      "options": [
+        "\"email\" in profile",
+        "profile.contains(\"email\")",
+        "\"email\" == profile",
+        "profile.index(\"email\")"
+      ]
+    }
+  ]
+}

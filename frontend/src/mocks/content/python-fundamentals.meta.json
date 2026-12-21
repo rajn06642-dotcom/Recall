@@ -1,0 +1,138 @@
+{
+  "topic": {
+    "topic_id": "python-fundamentals",
+    "name": "Python Fundamentals",
+    "subject": "Programming",
+    "description": "Lists, dictionaries, functions, closures, and safe error handling for real applications.",
+    "difficulty": 2,
+    "where_used": "Backend APIs, automation scripts, data pipelines, and CLI developer tools."
+  },
+  "real_world": [
+    {
+      "industry": "Web",
+      "role": "Backend Engineer",
+      "scenario_title": "Parsing JSON API Payloads",
+      "how_concept_is_used": "Python dictionaries map directly to JSON objects returned by web APIs; using .get() avoids KeyError when optional fields are omitted.",
+      "example": "user.get(\"team\", \"general\")  # -> \"general\"",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "E-commerce",
+      "role": "Platform Developer",
+      "scenario_title": "Tagging Cart & Catalog Items",
+      "how_concept_is_used": "Default function parameters must be immutable or None so items from one customer request never leak into another.",
+      "example": "def add_tag(tag, tags=None):\n    tags = [] if tags is None else tags\n    tags.append(tag)\n    return tags",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "Automation",
+      "role": "DevOps Engineer",
+      "scenario_title": "Paginating Log Slices",
+      "how_concept_is_used": "List slicing extracts bounded windows of log lines or batch records cleanly without manual index loops.",
+      "example": "nums = [10, 20, 30, 40, 50]\nnums[1:4]  # -> [20, 30, 40]",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "Finance",
+      "role": "Data Engineer",
+      "scenario_title": "Deduplicating Latest Account Snapshots",
+      "how_concept_is_used": "Dictionary comprehensions overwrite duplicate keys with later entries, keeping the latest value in a single pass.",
+      "example": "latest = {k: v for k, v in [(\"ana\", 82), (\"bo\", 91), (\"ana\", 95)]}\n# latest[\"ana\"] == 95",
+      "level_hint": "hard"
+    },
+    {
+      "industry": "Healthcare",
+      "role": "Pipeline Engineer",
+      "scenario_title": "Deferred Validation Callbacks",
+      "how_concept_is_used": "Binding loop variables as default arguments captures each rule's exact parameter value instead of referencing the final loop value.",
+      "example": "fns = [lambda i=i: i for i in range(3)]\n[f() for f in fns]  # -> [0, 1, 2]",
+      "level_hint": "hard"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "py-ch-b1",
+        "title": "Count word frequency in a sentence",
+        "goal": "Given a space-separated log string, return a dictionary mapping each word to how many times it appears.",
+        "target_minutes": "10 min",
+        "starter_code": "text = \"api error api timeout api\"\ncounts = {}\nfor word in text.split():\n    # update counts safely with .get()\n    pass\nprint(counts)",
+        "language": "python",
+        "checklist": [
+          "Split the input string into individual words",
+          "Use dict.get(word, 0) to avoid KeyError on first occurrence",
+          "Confirm output matches {'api': 3, 'error': 1, 'timeout': 1}"
+        ]
+      },
+      {
+        "id": "py-ch-b2",
+        "title": "Filter even reading IDs",
+        "goal": "Build a new list containing only even integers from a sensor ID list without mutating the original list.",
+        "target_minutes": "8 min",
+        "starter_code": "nums = [1, 2, 3, 4, 5, 6]\nevens = []  # replace with list comprehension\nprint(evens)",
+        "language": "python",
+        "checklist": [
+          "Use a list comprehension with an if condition",
+          "Leave the original nums list unchanged",
+          "Verify output contains only even values"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "py-ch-i1",
+        "title": "Safe tag accumulator helper",
+        "goal": "Fix a helper function so separate calls never share the same mutable default list.",
+        "target_minutes": "12 min",
+        "starter_code": "def add_tag(tag, tags=None):\n    # initialize a fresh list when tags is None\n    tags.append(tag)\n    return tags",
+        "language": "python",
+        "checklist": [
+          "Use None as the default parameter value",
+          "Create a new list inside the function when None is passed",
+          "Calling add_tag('web') then add_tag('api') returns ['api'] on the second call"
+        ]
+      },
+      {
+        "id": "py-ch-i2",
+        "title": "Group transactions by customer",
+        "goal": "Aggregate a list of (customer_id, amount) tuples into a total spend dictionary per customer.",
+        "target_minutes": "15 min",
+        "starter_code": "tx = [(\"C1\", 20), (\"C2\", 50), (\"C1\", 30)]\ntotals = {}\nfor cust, amt in tx:\n    pass\nprint(totals)",
+        "language": "python",
+        "checklist": [
+          "Handle customers appearing multiple times",
+          "Handle unseen customer IDs cleanly without KeyError",
+          "Verify C1 totals 50 and C2 totals 50"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "py-ch-h1",
+        "title": "Design a small LRU cache with eviction",
+        "goal": "Use collections.OrderedDict to cap cache capacity and evict the least recently used entry when full.",
+        "target_minutes": "20 min",
+        "starter_code": "from collections import OrderedDict\n\nclass MiniLRU:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.store = OrderedDict()\n\n    def put(self, key, value):\n        pass  # move existing key to end, evict oldest if over capacity",
+        "language": "python",
+        "checklist": [
+          "Mark accessed/updated keys as most recently used with move_to_end",
+          "Evict the oldest key with popitem(last=False) when exceeding capacity",
+          "Document O(1) lookup/update behavior and memory bound trade-off"
+        ]
+      },
+      {
+        "id": "py-ch-h2",
+        "title": "Build parameterized rule callbacks without late binding",
+        "goal": "Generate validation functions inside a loop so each function keeps the threshold from its own iteration.",
+        "target_minutes": "15 min",
+        "starter_code": "thresholds = [10, 20, 30]\nchecks = [lambda x: x > t for t in thresholds]  # fix late binding\nprint([fn(15) for fn in checks])",
+        "language": "python",
+        "checklist": [
+          "Bind each iteration's threshold as a default argument or via a factory",
+          "Confirm [fn(15) for fn in checks] prints [True, False, False]",
+          "Explain why the original lambda captured the loop variable reference"
+        ]
+      }
+    ]
+  }
+}

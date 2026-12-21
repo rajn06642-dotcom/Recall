@@ -1,0 +1,237 @@
+{
+  "model_version": "rf-v1-seed42",
+  "trained_at": "2026-12-20T05:49:56.860609+00:00",
+  "synthetic_only": true,
+  "public_dataset_note": "datasets/public/ directory not found; running synthetic-only.",
+  "data_sources": {
+    "synthetic_rows": 15425,
+    "public_rows": 0
+  },
+  "total_rows": 15425,
+  "train_rows": 11606,
+  "test_rows": 3819,
+  "train_students": 240,
+  "test_students": 80,
+  "class_balance_forgot_rate": 0.7224,
+  "split_description": "GroupShuffleSplit(test_size=0.25) grouped strictly by student_id (zero student overlap).",
+  "best_params": {
+    "n_estimators": 140,
+    "max_depth": 12,
+    "min_samples_leaf": 4
+  },
+  "decision_threshold": 0.55,
+  "primary_model": "RandomForestClassifier",
+  "accuracy": 0.7916,
+  "precision": 0.89,
+  "recall": 0.8111,
+  "f1_macro": 0.7569,
+  "f1_forgot_class": 0.8487,
+  "f1_recalled_class": 0.665,
+  "brier_score": 0.1435,
+  "confusion_matrix": [
+    [
+      790,
+      276
+    ],
+    [
+      520,
+      2233
+    ]
+  ],
+  "calibration_bins": [
+    {
+      "range": "0.0-0.2",
+      "count": 462,
+      "mean_pred": 0.1303,
+      "observed_rate": 0.21
+    },
+    {
+      "range": "0.2-0.4",
+      "count": 530,
+      "mean_pred": 0.2945,
+      "observed_rate": 0.4113
+    },
+    {
+      "range": "0.4-0.6",
+      "count": 411,
+      "mean_pred": 0.4959,
+      "observed_rate": 0.6691
+    },
+    {
+      "range": "0.6-0.8",
+      "count": 737,
+      "mean_pred": 0.7177,
+      "observed_rate": 0.8223
+    },
+    {
+      "range": "0.8-1.0",
+      "count": 1679,
+      "mean_pred": 0.8775,
+      "observed_rate": 0.9273
+    }
+  ],
+  "baselines": {
+    "forgetting_curve_heuristic": {
+      "accuracy": 0.8157,
+      "precision": 0.843,
+      "recall": 0.9146,
+      "f1_macro": 0.7532,
+      "f1_forgot_class": 0.8774,
+      "f1_recalled_class": 0.6291,
+      "brier_score": 0.1358,
+      "confusion_matrix": [
+        [
+          597,
+          469
+        ],
+        [
+          235,
+          2518
+        ]
+      ],
+      "calibration_bins": [
+        {
+          "range": "0.0-0.2",
+          "count": 135,
+          "mean_pred": 0.1274,
+          "observed_rate": 0.1037
+        },
+        {
+          "range": "0.2-0.4",
+          "count": 341,
+          "mean_pred": 0.3026,
+          "observed_rate": 0.2317
+        },
+        {
+          "range": "0.4-0.6",
+          "count": 459,
+          "mean_pred": 0.482,
+          "observed_rate": 0.4248
+        },
+        {
+          "range": "0.6-0.8",
+          "count": 583,
+          "mean_pred": 0.7,
+          "observed_rate": 0.6604
+        },
+        {
+          "range": "0.8-1.0",
+          "count": 2301,
+          "mean_pred": 0.958,
+          "observed_rate": 0.904
+        }
+      ]
+    },
+    "logistic_regression": {
+      "accuracy": 0.7934,
+      "precision": 0.8884,
+      "recall": 0.8158,
+      "f1_macro": 0.7579,
+      "f1_forgot_class": 0.8506,
+      "f1_recalled_class": 0.6653,
+      "brier_score": 0.1556,
+      "confusion_matrix": [
+        [
+          784,
+          282
+        ],
+        [
+          507,
+          2246
+        ]
+      ],
+      "calibration_bins": [
+        {
+          "range": "0.0-0.2",
+          "count": 684,
+          "mean_pred": 0.1101,
+          "observed_rate": 0.2456
+        },
+        {
+          "range": "0.2-0.4",
+          "count": 448,
+          "mean_pred": 0.3031,
+          "observed_rate": 0.529
+        },
+        {
+          "range": "0.4-0.6",
+          "count": 418,
+          "mean_pred": 0.5123,
+          "observed_rate": 0.7129
+        },
+        {
+          "range": "0.6-0.8",
+          "count": 1094,
+          "mean_pred": 0.7258,
+          "observed_rate": 0.8675
+        },
+        {
+          "range": "0.8-1.0",
+          "count": 1175,
+          "mean_pred": 0.8465,
+          "observed_rate": 0.937
+        }
+      ]
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "retention_estimate_now",
+      "weight": 0.3602
+    },
+    {
+      "feature": "days_since_revision",
+      "weight": 0.1885
+    },
+    {
+      "feature": "previous_accuracy",
+      "weight": 0.0886
+    },
+    {
+      "feature": "current_accuracy",
+      "weight": 0.0614
+    },
+    {
+      "feature": "study_duration_total",
+      "weight": 0.0588
+    },
+    {
+      "feature": "avg_response_time",
+      "weight": 0.0535
+    },
+    {
+      "feature": "accuracy_trend",
+      "weight": 0.0514
+    },
+    {
+      "feature": "hint_rate",
+      "weight": 0.0375
+    },
+    {
+      "feature": "previous_recall_rate",
+      "weight": 0.0351
+    },
+    {
+      "feature": "revision_count",
+      "weight": 0.0228
+    },
+    {
+      "feature": "total_attempts",
+      "weight": 0.0219
+    },
+    {
+      "feature": "topic_difficulty_num",
+      "weight": 0.0111
+    },
+    {
+      "feature": "level_num",
+      "weight": 0.0092
+    }
+  ],
+  "limitations": [
+    "Trained on synthetic learner histories only; NOT validated on real students.",
+    "Do not claim real-world retention gains from this 3-day prototype.",
+    "Label reflects simulated future recall outcome sampled from latent forgetting curves.",
+    "Replace or augment with mapped public educational logs (e.g., ASSISTments) and longitudinal student data before production use."
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "topic": {
+    "topic_id": "sql-applications",
+    "name": "SQL for Applications",
+    "subject": "Databases",
+    "description": "SELECT queries, JOIN pitfalls, GROUP BY vs HAVING, and reading query plans for indexing basics.",
+    "difficulty": 3,
+    "where_used": "Web backends, customer dashboards, reporting warehouses, audit logs, and SaaS multi-tenant apps."
+  },
+  "real_world": [
+    {
+      "industry": "E-commerce",
+      "role": "Backend Engineer",
+      "scenario_title": "Listing Customers With Zero Orders",
+      "how_concept_is_used": "LEFT JOIN keeps every customer row even when no matching orders exist, enabling accurate re-engagement lists.",
+      "example": "SELECT c.name, COUNT(o.id)\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id, c.name;",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "Finance",
+      "role": "Database Engineer",
+      "scenario_title": "Filtering High-Value Paid Accounts",
+      "how_concept_is_used": "WHERE filters individual rows before grouping (e.g., paid status), while HAVING filters aggregated totals after grouping.",
+      "example": "SELECT customer_id, SUM(amount)\nFROM orders\nWHERE status = 'paid'\nGROUP BY customer_id\nHAVING SUM(amount) > 60;",
+      "level_hint": "intermediate"
+    },
+    {
+      "industry": "Web",
+      "role": "Full-Stack Developer",
+      "scenario_title": "Auditing Missing Error Details",
+      "how_concept_is_used": "COUNT(*) counts total log rows while COUNT(err) skips NULLs, showing how many requests succeeded without errors.",
+      "example": "SELECT COUNT(*), COUNT(err) FROM logs;  -- (3, 2)",
+      "level_hint": "beginner"
+    },
+    {
+      "industry": "Data",
+      "role": "Platform Engineer",
+      "scenario_title": "Eliminating Full Table Scans",
+      "how_concept_is_used": "EXPLAIN QUERY PLAN verifies whether a filter scans the entire table (SCAN events) or uses an index lookup (SEARCH ... USING INDEX).",
+      "example": "CREATE INDEX idx_events_user ON events(user_id);",
+      "level_hint": "hard"
+    },
+    {
+      "industry": "Automation",
+      "role": "Reporting Developer",
+      "scenario_title": "Preserving Outer Joins With Filters",
+      "how_concept_is_used": "Putting a right-table filter in WHERE silently turns a LEFT JOIN into an INNER JOIN; move it to the ON clause to keep unmatched rows.",
+      "example": "LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'",
+      "level_hint": "hard"
+    }
+  ],
+  "challenges": {
+    "beginner": [
+      {
+        "id": "sql-ch-b1",
+        "title": "Filter and sort customers by city",
+        "goal": "Return customer names located in 'Pune' sorted alphabetically ascending.",
+        "target_minutes": "8 min",
+        "starter_code": "SELECT name\nFROM customers\n-- add WHERE and ORDER BY",
+        "language": "sql",
+        "checklist": [
+          "Filter with WHERE city = 'Pune'",
+          "Sort with ORDER BY name ASC",
+          "Verify rows return ('Asha',), ('Cara',)"
+        ]
+      },
+      {
+        "id": "sql-ch-b2",
+        "title": "Compare COUNT(*) vs COUNT(column)",
+        "goal": "Query a logs table containing one NULL error to distinguish total rows from non-null error rows.",
+        "target_minutes": "8 min",
+        "starter_code": "SELECT COUNT(*) AS total_rows, COUNT(err) AS err_rows\nFROM logs;",
+        "language": "sql",
+        "checklist": [
+          "Observe COUNT(*) returns 3 and COUNT(err) returns 2",
+          "Note why COUNT(col) ignores NULL values"
+        ]
+      }
+    ],
+    "intermediate": [
+      {
+        "id": "sql-ch-i1",
+        "title": "Count orders per customer keeping zeros",
+        "goal": "List every customer alongside their order count, including customers with 0 orders.",
+        "target_minutes": "10 min",
+        "starter_code": "SELECT c.name, COUNT(o.id) AS order_count\nFROM customers c\n-- add LEFT JOIN and GROUP BY",
+        "language": "sql",
+        "checklist": [
+          "Use LEFT JOIN instead of INNER JOIN",
+          "Use COUNT(o.id), NOT COUNT(*), so unmatched rows show 0",
+          "Verify Cara shows 0 orders"
+        ]
+      },
+      {
+        "id": "sql-ch-i2",
+        "title": "Aggregate paid totals over threshold",
+        "goal": "Show customers whose paid orders sum to strictly more than 60.",
+        "target_minutes": "12 min",
+        "starter_code": "SELECT customer_id, SUM(amount) AS paid_total\nFROM orders\n-- add WHERE, GROUP BY, HAVING",
+        "language": "sql",
+        "checklist": [
+          "Filter status = 'paid' inside WHERE",
+          "Filter SUM(amount) > 60 inside HAVING",
+          "Verify result returns [(1, 80)]"
+        ]
+      }
+    ],
+    "hard": [
+      {
+        "id": "sql-ch-h1",
+        "title": "Fix a broken LEFT JOIN filter",
+        "goal": "Move a status filter from WHERE into the ON clause so customers with zero paid orders remain visible with count 0.",
+        "target_minutes": "15 min",
+        "starter_code": "SELECT c.name, COUNT(o.id)\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.status = 'paid'\nGROUP BY c.id, c.name;",
+        "language": "sql",
+        "checklist": [
+          "Move o.status = 'paid' into the ON clause",
+          "Verify Asha=2, Ben=0, Cara=0"
+        ]
+      },
+      {
+        "id": "sql-ch-h2",
+        "title": "Eliminate a full table scan using an index",
+        "goal": "Compare EXPLAIN QUERY PLAN before and after creating an index on events(user_id).",
+        "target_minutes": "15 min",
+        "starter_code": "EXPLAIN QUERY PLAN SELECT id, kind FROM events WHERE user_id = 42;\nCREATE INDEX idx_events_user ON events(user_id);\nEXPLAIN QUERY PLAN SELECT id, kind FROM events WHERE user_id = 42;",
+        "language": "sql",
+        "checklist": [
+          "Confirm plan changes from SCAN events to SEARCH events USING INDEX idx_events_user",
+          "Note the write-overhead trade-off of adding extra indexes"
+        ]
+      }
+    ]
+  }
+}

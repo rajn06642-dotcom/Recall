@@ -1,0 +1,21 @@
+[
+  {
+    "id": "pe-i1",
+    "type": "mcq",
+    "level": "intermediate",
+    "prompt": "When does few-shot prompting outperform zero-shot prompting?",
+    "options": [
+      "When the task requires a specific output format or edge-case labeling convention",
+      "Only when the prompt is shorter than 5 tokens",
+      "Only when temperature is set to 2.0",
+      "When you want the model to ignore all instructions"
+    ],
+    "correct_answer": "When the task requires a specific output format or edge-case labeling convention",
+    "explanation": "Few-shot examples anchor the model on exact boundary decisions and formatting.",
+    "real_world_takeaway": "3\u20135 diverse examples often fix edge-case ambiguity faster than rewriting prose rules.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "few-shot"
+    ]
+  }
+]

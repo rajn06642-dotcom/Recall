@@ -1,0 +1,24 @@
+{
+  "subjects": [
+    {
+      "slug": "programming",
+      "name": "Programming",
+      "description": "Programming curriculum track."
+    },
+    {
+      "slug": "data",
+      "name": "Data",
+      "description": "Data curriculum track."
+    },
+    {
+      "slug": "machine-learning",
+      "name": "Machine Learning",
+      "description": "Machine Learning curriculum track."
+    },
+    {
+      "slug": "databases",
+      "name": "Databases",
+      "description": "Databases curriculum track."
+    }
+  ]
+}

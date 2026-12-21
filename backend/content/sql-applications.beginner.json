@@ -1,0 +1,127 @@
+[
+  {
+    "id": "sql-b1",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "Using rows `(1,'Asha','Pune')`, `(2,'Ben','Austin')`, `(3,'Cara','Pune')`, what does this query return?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT name\nFROM customers\nWHERE city = 'Pune'\nORDER BY name ASC;"
+    },
+    "hint": "Keep only customers in `'Pune'`, then sort alphabetically.",
+    "options": [
+      "[('Asha',), ('Cara',)]",
+      "[('Cara',), ('Asha',)]",
+      "[('Asha',), ('Ben',), ('Cara',)]",
+      "[('Ben',)]"
+    ],
+    "correct_answer": "[('Asha',), ('Cara',)]",
+    "explanation": "`WHERE city = 'Pune'` excludes Ben, and `ORDER BY name ASC` orders Asha before Cara.",
+    "real_world_takeaway": "Explicit `ORDER BY` guarantees deterministic pagination and display order across queries.",
+    "wrong_option_reasons": {
+      "[('Cara',), ('Asha',)]": "That corresponds to `ORDER BY name DESC`.",
+      "[('Asha',), ('Ben',), ('Cara',)]": "Ben is in `'Austin'`, which is filtered out by `WHERE`.",
+      "[('Ben',)]": "Ben does not match `city = 'Pune'`."
+    },
+    "tags": ["select", "where", "order_by"]
+  },
+  {
+    "id": "sql-b2",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "Given `logs` rows `(1,'timeout')`, `(2,NULL)`, `(3,'500')`, what does this query return?",
+    "code": {
+      "language": "sql",
+      "source": "SELECT COUNT(*), COUNT(err) FROM logs;"
+    },
+    "hint": "`COUNT(column)` skips `NULL` values.",
+    "options": ["[(3, 2)]", "[(3, 3)]", "[(2, 2)]", "[(2, 3)]"],
+    "correct_answer": "[(3, 2)]",
+    "explanation": "`COUNT(*)` counts all 3 rows, whereas `COUNT(err)` ignores the single `NULL` entry and returns `2`.",
+    "real_world_takeaway": "Knowing how `NULL` behaves prevents undercounting rows or misreporting error rates.",
+    "wrong_option_reasons": {
+      "[(3, 3)]": "`COUNT(err)` excludes `NULL`, so it cannot equal 3.",
+      "[(2, 2)]": "`COUNT(*)` counts every row including rows with `NULL` columns.",
+      "[(2, 3)]": "The two expressions are reversed and `COUNT(err)` cannot exceed `COUNT(*)`."
+    },
+    "tags": ["aggregates", "null"]
+  },
+  {
+    "id": "sql-b3",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which clause filters individual rows BEFORE `GROUP BY` aggregates them?",
+    "hint": "`HAVING` runs after grouping; pick the clause that runs before.",
+    "options": ["WHERE", "HAVING", "ORDER BY", "LIMIT"],
+    "correct_answer": "WHERE",
+    "explanation": "`WHERE` narrows input rows first; `GROUP BY` groups the survivors; `HAVING` filters the grouped results.",
+    "real_world_takeaway": "Filtering early with `WHERE` lets databases use indexes and process fewer rows during aggregation.",
+    "wrong_option_reasons": {
+      "HAVING": "`HAVING` evaluates after `GROUP BY` aggregation.",
+      "ORDER BY": "`ORDER BY` sorts the final result set.",
+      "LIMIT": "`LIMIT` restricts how many output rows are returned."
+    },
+    "tags": ["where", "group_by"]
+  },
+  {
+    "id": "sql-b4",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which SQL join returns ONLY rows where the join condition matches in both tables?",
+    "hint": "Think of the intersection between table A and table B.",
+    "options": ["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN"],
+    "correct_answer": "INNER JOIN",
+    "explanation": "`INNER JOIN` keeps only matched pairs across both tables, discarding unmatched rows from either side.",
+    "real_world_takeaway": "Use `INNER JOIN` when missing child records should be excluded, and `LEFT JOIN` when you want to keep zeros.",
+    "wrong_option_reasons": {
+      "LEFT JOIN": "Retains unmatched rows from the left table.",
+      "RIGHT JOIN": "Retains unmatched rows from the right table.",
+      "FULL OUTER JOIN": "Retains unmatched rows from both tables."
+    },
+    "tags": ["joins", "basics"]
+  },
+  {
+    "id": "sql-b5",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which condition correctly checks for rows where `deleted_at` is missing (`NULL`)?",
+    "hint": "Standard SQL equality (`=`) does not match `NULL`.",
+    "options": [
+      "WHERE deleted_at IS NULL",
+      "WHERE deleted_at = NULL",
+      "WHERE deleted_at == NULL",
+      "WHERE deleted_at LIKE NULL"
+    ],
+    "correct_answer": "WHERE deleted_at IS NULL",
+    "explanation": "In SQL three-valued logic, `NULL` is unknown, so `IS NULL` (or `IS NOT NULL`) is required.",
+    "real_world_takeaway": "Soft-delete filters commonly rely on `WHERE deleted_at IS NULL` to hide archived records.",
+    "wrong_option_reasons": {
+      "WHERE deleted_at = NULL": "Evaluates to UNKNOWN and returns zero rows.",
+      "WHERE deleted_at == NULL": "`==` is not standard SQL equality for `NULL` checks.",
+      "WHERE deleted_at LIKE NULL": "`LIKE` yields UNKNOWN when compared against `NULL`."
+    },
+    "tags": ["null", "where"]
+  },
+  {
+    "id": "sql-b6",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "What is the primary purpose of creating a B-Tree index on a frequently queried column like `user_id`?",
+    "hint": "Think about speeding up lookups vs storage/write cost.",
+    "options": [
+      "To speed up reads (`WHERE`, `JOIN`, sorting) by avoiding full table scans",
+      "To encrypt column values automatically",
+      "To delete duplicate rows automatically without constraints",
+      "To make `INSERT` and `UPDATE` statements faster"
+    ],
+    "correct_answer": "To speed up reads (`WHERE`, `JOIN`, sorting) by avoiding full table scans",
+    "explanation": "Indexes maintain sorted lookup structures so the database jumps directly to matching rows.",
+    "real_world_takeaway": "Indexes speed up reads at the cost of extra disk space and slightly slower writes.",
+    "wrong_option_reasons": {
+      "To encrypt column values automatically": "Indexes do not provide encryption.",
+      "To delete duplicate rows automatically without constraints": "Only `UNIQUE` constraints reject duplicates; plain indexes allow them.",
+      "To make `INSERT` and `UPDATE` statements faster": "Every write must update each relevant index, adding overhead."
+    },
+    "tags": ["indexing", "basics"]
+  }
+]

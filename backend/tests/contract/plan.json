@@ -1,0 +1,16 @@
+{
+  "streak_days": 4,
+  "streak_target": 7,
+  "items": [
+    {
+      "id": "plan-1",
+      "topic_id": "python-fundamentals",
+      "topic_name": "Python Fundamentals",
+      "level": "intermediate",
+      "due_date": "2026-12-19",
+      "minutes": 10,
+      "priority": "Critical",
+      "risk": "high"
+    }
+  ]
+}

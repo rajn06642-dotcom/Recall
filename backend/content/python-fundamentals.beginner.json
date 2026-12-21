@@ -1,0 +1,126 @@
+[
+  {
+    "id": "py-b1",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "What does this Python snippet print?",
+    "code": {
+      "language": "python",
+      "source": "user = {\"name\": \"Maya\", \"role\": \"analyst\"}\nprint(user.get(\"team\", \"general\"))"
+    },
+    "hint": "The second argument to dict.get() is returned when the key does not exist.",
+    "options": ["general", "None", "KeyError", "analyst"],
+    "correct_answer": "general",
+    "explanation": "`dict.get(key, default)` safely returns the fallback value `'general'` when `'team'` is absent.",
+    "real_world_takeaway": "API clients use `.get()` with sensible defaults when optional JSON fields may be omitted.",
+    "wrong_option_reasons": {
+      "None": "`None` is returned only when no default second argument is supplied.",
+      "KeyError": "Bracket lookup (`user['team']`) raises `KeyError`, whereas `.get()` does not.",
+      "analyst": "`'analyst'` is the value for `'role'`, not `'team'`."
+    },
+    "tags": ["dicts", "safety"]
+  },
+  {
+    "id": "py-b2",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "What is printed by this list slice?",
+    "code": {
+      "language": "python",
+      "source": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:4])"
+    },
+    "hint": "Python slices include the start index and stop just before the end index.",
+    "options": ["[20, 30, 40]", "[10, 20, 30, 40]", "[20, 30, 40, 50]", "[10, 20, 30]"],
+    "correct_answer": "[20, 30, 40]",
+    "explanation": "Index 1 is `20` and index 4 (`50`) is excluded, so `nums[1:4]` yields `[20, 30, 40]`.",
+    "real_world_takeaway": "Half-open slices make batching and pagination offsets straightforward without off-by-one gaps.",
+    "wrong_option_reasons": {
+      "[10, 20, 30, 40]": "Index 0 (`10`) is before the start index 1.",
+      "[20, 30, 40, 50]": "The stop index 4 is exclusive in Python slicing.",
+      "[10, 20, 30]": "That matches `nums[0:3]`, not `nums[1:4]`."
+    },
+    "tags": ["lists", "slicing"]
+  },
+  {
+    "id": "py-b3",
+    "type": "code_output",
+    "level": "beginner",
+    "prompt": "What does calling `print(greet(\"Sam\"))` output?",
+    "code": {
+      "language": "python",
+      "source": "def greet(name):\n    msg = f\"Hi, {name}\"\n\nprint(greet(\"Sam\"))"
+    },
+    "hint": "Check whether the function has a `return` statement.",
+    "options": ["None", "Hi, Sam", "NameError", "msg"],
+    "correct_answer": "None",
+    "explanation": "A Python function without an explicit `return` statement automatically returns `None`.",
+    "real_world_takeaway": "Forgetting `return` in helper functions silently propagates `None` into downstream API responses.",
+    "wrong_option_reasons": {
+      "Hi, Sam": "`msg` is assigned locally but never returned or printed.",
+      "NameError": "`msg` is valid inside the function body; no undefined name is referenced.",
+      "msg": "Python evaluates variables rather than returning variable names as strings."
+    },
+    "tags": ["functions", "return"]
+  },
+  {
+    "id": "py-b4",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which Python data structure maps keys directly to values and aligns naturally with JSON objects?",
+    "hint": "Think of `{ \"key\": \"value\" }` syntax.",
+    "options": ["dict", "tuple", "set", "list"],
+    "correct_answer": "dict",
+    "explanation": "Dictionaries store key-value pairs, matching the structure of JSON objects returned by web APIs.",
+    "real_world_takeaway": "JSON parsing libraries like `json.loads()` deserialize objects straight into Python `dict`s.",
+    "wrong_option_reasons": {
+      "tuple": "Tuples are ordered immutable sequences without named keys.",
+      "set": "Sets hold unique unordered elements, not key-value mappings.",
+      "list": "Lists are indexed numerically and map to JSON arrays, not objects."
+    },
+    "tags": ["dicts", "json"]
+  },
+  {
+    "id": "py-b5",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which exception block should surround converting user input string `'abc'` with `int(text)` to prevent a crash?",
+    "hint": "Converting non-numeric text raises an error about the value, not the type.",
+    "options": [
+      "try / except ValueError",
+      "try / except ZeroDivisionError",
+      "try / except KeyError",
+      "try / except IndexError"
+    ],
+    "correct_answer": "try / except ValueError",
+    "explanation": "`int('abc')` receives a string (valid type) whose contents cannot be parsed as an integer, raising `ValueError`.",
+    "real_world_takeaway": "Catching specific exceptions avoids hiding unrelated bugs in form validation and CSV parsers.",
+    "wrong_option_reasons": {
+      "try / except ZeroDivisionError": "No division happens during integer parsing.",
+      "try / except KeyError": "`KeyError` occurs when looking up a missing dictionary key.",
+      "try / except IndexError": "`IndexError` occurs on out-of-range sequence indexing."
+    },
+    "tags": ["errors", "validation"]
+  },
+  {
+    "id": "py-b6",
+    "type": "mcq",
+    "level": "beginner",
+    "prompt": "Which statement correctly checks whether a key `'email'` exists in dictionary `profile`?",
+    "hint": "Membership testing uses a single readable keyword.",
+    "options": [
+      "\"email\" in profile",
+      "profile.contains(\"email\")",
+      "\"email\" == profile",
+      "profile.index(\"email\")"
+    ],
+    "correct_answer": "\"email\" in profile",
+    "explanation": "The `in` operator checks dictionary keys directly in average O(1) time.",
+    "real_world_takeaway": "Checking key membership prevents unexpected crashes when validating incoming webhook payloads.",
+    "wrong_option_reasons": {
+      "profile.contains(\"email\")": "Python dicts do not have a `.contains()` method.",
+      "\"email\" == profile": "That compares a string to the entire dictionary object.",
+      "profile.index(\"email\")": "`.index()` exists on lists/strings, not dictionaries."
+    },
+    "tags": ["dicts", "syntax"]
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "dl-h1",
+    "type": "mcq",
+    "level": "hard",
+    "prompt": "In Retrieval-Augmented Generation (RAG), why is chunk overlap used when splitting documents?",
+    "options": [
+      "To avoid cutting sentences or facts cleanly in half across chunk boundaries",
+      "To duplicate every answer 10 times",
+      "To eliminate the need for an LLM",
+      "To force 100% precision on empty queries"
+    ],
+    "correct_answer": "To avoid cutting sentences or facts cleanly in half across chunk boundaries",
+    "explanation": "Overlap preserves surrounding context at boundaries so relevant facts remain retrievable.",
+    "real_world_takeaway": "10\u201320% chunk overlap is a standard baseline when indexing long docs for RAG.",
+    "wrong_option_reasons": {},
+    "tags": [
+      "rag",
+      "chunking"
+    ]
+  }
+]
