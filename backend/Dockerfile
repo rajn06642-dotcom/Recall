@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -9,8 +9,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy backend application, startup seed scripts, and trained ML artifacts
+# Copy backend application, content bank, startup seed scripts, and trained ML artifacts
 COPY app ./app
+COPY content ./content
 COPY scripts ./scripts
 COPY ml/artifacts ./ml/artifacts
 
