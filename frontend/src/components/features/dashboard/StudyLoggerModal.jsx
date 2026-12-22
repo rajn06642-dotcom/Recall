@@ -26,9 +26,10 @@ export function StudyLoggerModal({ open, onClose, topics = [], onLogged }) {
         duration_minutes: Math.max(1, Number(duration) || 15),
         notes,
       })
+      const saved = res?.session || res
       pushToast({
         title: 'Study session logged',
-        description: `${res.duration_minutes} min ${res.session_type} event recorded.`,
+        description: `${saved?.duration_minutes ?? duration} min ${saved?.session_type ?? sessionType} event recorded.`,
         variant: 'success',
       })
       setNotes('')
@@ -50,7 +51,7 @@ export function StudyLoggerModal({ open, onClose, topics = [], onLogged }) {
       open={open}
       onClose={onClose}
       title="Log study or revision session"
-      description="Stores event duration only — accuracies and retention estimates are always derived from assessments."
+      description="Logs your study or revision session and updates your topic retention & streak."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>

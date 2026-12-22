@@ -183,7 +183,7 @@ export const api = {
   analyzeSyllabus(payload) {
     return shouldMock('analyzeSyllabus')
       ? mockAnalyzeSyllabus(payload)
-      : httpRequest('/ai/analyze-syllabus', { method: 'POST', body: payload })
+      : httpRequest('/ai/analyze-syllabus', { method: 'POST', body: payload, timeoutMs: 45000 })
   },
 
   getEvaluationModel() {
