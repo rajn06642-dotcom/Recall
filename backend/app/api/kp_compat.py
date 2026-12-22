@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import random
 import uuid
+from dataclasses import replace as _dc_replace
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -202,14 +203,22 @@ def _compute_unit_state(
     }
 
 
-def _levels_for_topic(request: Request, topic_id: str, student_id: str | None) -> list[dict[str, Any]]:
+def _levels_for_topic(
+    request: Request,
+    topic_id: str,
+    student_id: str | None,
+    units_by_key: dict[tuple[str, str], dict[str, object]] | None = None,
+) -> list[dict[str, Any]]:
     catalog = request.app.state.catalog
     ml_service = request.app.state.ml_service
     db_path = request.app.state.settings.db_path
     entry = catalog.get_entry(topic_id)
     out: list[dict[str, Any]] = []
     for lvl in LEVEL_ORDER:
-        unit = get_student_unit(db_path, student_id, topic_id, lvl) if student_id else None
+        if units_by_key is not None:
+            unit = units_by_key.get((topic_id, lvl))
+        else:
+            unit = get_student_unit(db_path, student_id, topic_id, lvl) if student_id else None
         st = _compute_unit_state(unit, lvl, ml_service)
         out.append(
             {
@@ -269,23 +278,9 @@ def _verify_google_id_token(credential: str, client_id: str | None) -> dict[str,
 
 
 def _unlock_beginner_units(request: Request, student_id: str) -> None:
-    db_path = request.app.state.settings.db_path
-    for entry in request.app.state.catalog.list_entries():
-        slug = entry["slug"]
-        for lvl in LEVEL_ORDER:
-            diff = int(LEVEL_META[lvl]["difficulty"])
-            upsert_unit(
-                db_path,
-                student_id,
-                slug,
-                lvl,
-                best_score=None,
-                last_attempt=None,
-                stability_days=initial_stability_for_difficulty(diff),
-                review_count=0,
-                unlocked=(lvl == "beginner"),
-                events=[],
-            )
+    # Beginner units are unlocked by default when no unit row exists yet;
+    # avoiding 24 empty DB writes keeps registration and Google sign-in instant.
+    return None
 
 
 @router.post("/auth/register")
@@ -349,10 +344,15 @@ def list_catalog_topics(
     creds: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
 ) -> dict[str, Any]:
     student_id = _optional_student_id(request, creds)
+    units_by_key = (
+        {(str(u["topic_id"]), str(u["level"])): u for u in list_student_units(request.app.state.settings.db_path, student_id)}
+        if student_id
+        else None
+    )
     topics = []
     for entry in request.app.state.catalog.list_entries():
         slug = entry["slug"]
-        levels = _levels_for_topic(request, slug, student_id)
+        levels = _levels_for_topic(request, slug, student_id, units_by_key=units_by_key)
         scored = [l for l in levels if l["best_score"] is not None]
         topics.append(
             {
@@ -717,6 +717,9 @@ def get_dashboard(
     catalog = request.app.state.catalog
     ml_service = request.app.state.ml_service
     attempts = list_kp_attempts(db_path, student_id)
+    units_by_key = {
+        (str(u["topic_id"]), str(u["level"])): u for u in list_student_units(db_path, student_id)
+    }
 
     mastery_matrix = []
     topics_summary = []
@@ -728,7 +731,7 @@ def get_dashboard(
     for entry in catalog.list_entries():
         slug = entry["slug"]
         t_name = entry["meta"]["topic"]["name"]
-        levels = _levels_for_topic(request, slug, student_id)
+        levels = _levels_for_topic(request, slug, student_id, units_by_key=units_by_key)
         for l in levels:
             mastery_matrix.append(
                 {
@@ -911,10 +914,14 @@ def _build_and_save_plan(
     student_id: str,
     daily_minutes: int = 45,
     exam_date: str | None = None,
+    allow_llm: bool = True,
 ) -> dict[str, Any]:
     db_path = request.app.state.settings.db_path
     catalog = request.app.state.catalog
     ml_service = request.app.state.ml_service
+    units_by_key = {
+        (str(u["topic_id"]), str(u["level"])): u for u in list_student_units(db_path, student_id)
+    }
     snapshots: list[TopicRiskSnapshot] = []
     meta_by_id: dict[str, tuple[str, str, str]] = {}
 
@@ -922,7 +929,7 @@ def _build_and_save_plan(
         slug = entry["slug"]
         t_name = entry["meta"]["topic"]["name"]
         for lvl in LEVEL_ORDER:
-            unit = get_student_unit(db_path, student_id, slug, lvl)
+            unit = units_by_key.get((slug, lvl))
             st = _compute_unit_state(unit, lvl, ml_service)
             if not st["unlocked"] and st["best_score"] is None:
                 continue
@@ -952,11 +959,21 @@ def _build_and_save_plan(
         except ValueError:
             parsed_exam = None
 
+    plan_settings = (
+        request.app.state.settings
+        if allow_llm
+        else _dc_replace(
+            request.app.state.settings,
+            gemini_api_key=None,
+            gemini_api_keys=(),
+            google_cloud_project=None,
+        )
+    )
     plan_obj, src = generate_revision_plan(
         snapshots=snapshots,
         daily_budget_minutes=max(15, min(240, int(daily_minutes))),
         exam_date=parsed_exam,
-        client=GeminiClient(request.app.state.settings),
+        client=GeminiClient(plan_settings),
     )
 
     items = []
@@ -1002,7 +1019,7 @@ def get_plan(
     db_path = request.app.state.settings.db_path
     items = get_kp_plan_items(db_path, student_id)
     if not items:
-        return _build_and_save_plan(request, student_id)
+        return _build_and_save_plan(request, student_id, allow_llm=False)
     src = items[0].get("source", "fallback")
     attempts = list_kp_attempts(db_path, student_id)
     sessions = list_learning_sessions(db_path, student_id)
