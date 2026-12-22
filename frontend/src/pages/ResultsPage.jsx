@@ -133,6 +133,13 @@ export default function ResultsPage() {
             </Button>
           </div>
 
+          <section aria-labelledby="review-heading" className="space-y-4">
+            <h2 id="review-heading" className="text-lg font-semibold text-[var(--text)]">
+              Answers &amp; Question Review
+            </h2>
+            <ReviewAccordion review={result.review || []} defaultExpandAll />
+          </section>
+
           <LevelProgressCard
             level={result.level || 'beginner'}
             progress={result.level_progress ?? result.accuracy ?? 0}
@@ -162,13 +169,6 @@ export default function ResultsPage() {
               </div>
             </section>
           ) : null}
-
-          <section aria-labelledby="review-heading" className="space-y-4">
-            <h2 id="review-heading" className="text-lg font-semibold text-[var(--text)]">
-              Question review
-            </h2>
-            <ReviewAccordion review={result.review || []} />
-          </section>
 
           <LevelUpModal
             unlockedLevel={unlockedModalLevel}

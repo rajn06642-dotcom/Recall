@@ -9,21 +9,51 @@ function formatAnswerDisplay(ans) {
   return ans || 'No answer'
 }
 
-export function ReviewAccordion({ review = [] }) {
+export function ReviewAccordion({ review = [], defaultExpandAll = false }) {
   const prefersReduced = useReducedMotion()
-  const [openId, setOpenId] = useState(() => review.find((r) => !r.correct)?.id || review[0]?.id || null)
+  const [openIds, setOpenIds] = useState(() => {
+    if (defaultExpandAll) return new Set(review.map((r) => r.id))
+    const first = review.find((r) => !r.correct)?.id || review[0]?.id
+    return first ? new Set([first]) : new Set()
+  })
   const [wrongOpen, setWrongOpen] = useState({})
+  const allOpen = review.length > 0 && review.every((r) => openIds.has(r.id))
+
+  const toggleItem = (id) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const toggleAll = () => {
+    if (allOpen) setOpenIds(new Set())
+    else setOpenIds(new Set(review.map((r) => r.id)))
+  }
 
   return (
     <div className="space-y-3">
+      {review.length > 1 ? (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={toggleAll}
+            className="text-xs font-medium text-[var(--moss)] hover:underline cursor-pointer"
+          >
+            {allOpen ? 'Collapse all' : 'Expand all answers'}
+          </button>
+        </div>
+      ) : null}
       {review.map((item, idx) => {
-        const isOpen = openId === item.id
+        const isOpen = openIds.has(item.id)
         const wrongEntries = Object.entries(item.wrong_option_reasons || {})
         return (
           <Card key={item.id} spotlight={false} className="overflow-hidden">
             <button
               type="button"
-              onClick={() => setOpenId(isOpen ? null : item.id)}
+              onClick={() => toggleItem(item.id)}
               aria-expanded={isOpen}
               className="w-full p-4 sm:p-5 flex items-start justify-between gap-4 text-left cursor-pointer"
             >
