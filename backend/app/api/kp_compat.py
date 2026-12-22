@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from app import mongo_store
 from app.config import PROJECT_ROOT
 from app.genai.gemini_client import GeminiClient, GeminiClientError
 from app.genai.planner import generate_revision_plan
@@ -1090,6 +1091,7 @@ def evaluation_system(request: Request) -> dict[str, Any]:
     return {
         "status": "ok",
         "db_ok": True,
+        "db_backend": "mongodb" if mongo_store.is_mongo_enabled() else "sqlite",
         "llm_provider": settings.llm_backend,
         "gemini_model": settings.gemini_model,
         "model_loaded": ml_service.model_loaded,

@@ -143,13 +143,13 @@ export default function EvaluationPage() {
               <ConfusionMatrix matrix={model.confusion_matrix} />
               <div className="text-xs text-[var(--text-muted)] space-y-1 pt-2 border-t border-[var(--border)]">
                 <p><strong>LLM provider:</strong> {system?.llm_provider || 'mock'} · <strong>Model loaded:</strong> {system?.model_loaded ? 'yes' : 'no'}</p>
-                <p><strong>DB backend:</strong> {system?.db_backend || 'memory'} · <strong>Demo mode:</strong> {system?.demo_mode ? 'enabled' : 'disabled'}</p>
+                <p><strong>DB backend:</strong> {system?.db_backend || 'sqlite'} · <strong>Demo mode:</strong> {system?.demo_mode ? 'enabled' : 'disabled'}</p>
               </div>
             </Card>
           </div>
 
           <Card tone="analytic" className="p-5 sm:p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[var(--text)]">Feature importance (Random Forest)</h2>
+            <h2 className="text-base font-semibold text-[var(--text)]">Feature importance ({model?.model_name || 'GradientBoosting'})</h2>
             <FeatureImportanceBars features={(model.feature_importance || []).slice(0, 7)} />
           </Card>
 
