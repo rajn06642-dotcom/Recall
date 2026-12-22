@@ -52,8 +52,8 @@ function QuizSession({ topicId, level, count, source, isPlacement }) {
   const levelMeta = getLevelMeta(level)
 
   const { data: quiz, error, loading, retry } = useAsync(
-    () => api.getQuiz(topicId, { level, count, source }),
-    [topicId, level, count, source]
+    () => api.getQuiz(topicId, { level, count, source, placement: isPlacement }),
+    [topicId, level, count, source, isPlacement]
   )
 
   const [currentIndex, setCurrentIndex] = useState(0)

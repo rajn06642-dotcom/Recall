@@ -48,6 +48,8 @@ export default function PlannerPage() {
   const [riskFilter, setRiskFilter] = useState('all')
   const [regenerating, setRegenerating] = useState(false)
   const [completingId, setCompletingId] = useState(null)
+  const [dailyMinutes, setDailyMinutes] = useState(45)
+  const [examDate, setExamDate] = useState('')
 
   const { data, setData, error, loading, retry } = useAsync(
     () => api.getPlan(studentId),
@@ -68,7 +70,10 @@ export default function PlannerPage() {
   const handleRegenerate = async () => {
     setRegenerating(true)
     try {
-      const next = await api.regeneratePlan(studentId)
+      const next = await api.regeneratePlan(studentId, {
+        daily_minutes: Number(dailyMinutes) || 45,
+        exam_date: examDate || null,
+      })
       setData(next)
       pushToast({ title: 'Plan regenerated', description: 'Sorted by decision-engine priority.', variant: 'info' })
     } catch (err) {
@@ -152,6 +157,29 @@ export default function PlannerPage() {
             layoutId="planner-level-pill"
             size="sm"
           />
+          <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-2.5 py-1 text-xs text-[var(--text-muted)]">
+            <span>Daily min</span>
+            <input
+              type="number"
+              min={15}
+              max={240}
+              step={5}
+              value={dailyMinutes}
+              onChange={(e) => setDailyMinutes(e.target.value)}
+              className="w-12 bg-transparent font-semibold text-[var(--text)] focus:outline-none"
+              aria-label="Daily study budget in minutes"
+            />
+          </label>
+          <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-2.5 py-1 text-xs text-[var(--text-muted)]">
+            <span>Exam</span>
+            <input
+              type="date"
+              value={examDate}
+              onChange={(e) => setExamDate(e.target.value)}
+              className="bg-transparent text-xs font-medium text-[var(--text)] focus:outline-none"
+              aria-label="Target exam date (optional)"
+            />
+          </label>
           <Button variant="secondary" size="sm" loading={regenerating} onClick={handleRegenerate}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Regenerate plan

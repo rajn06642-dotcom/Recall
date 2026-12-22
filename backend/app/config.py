@@ -67,6 +67,9 @@ class Settings:
     min_stability_days: float
     max_stability_days: float
     gemini_api_keys: tuple[str, ...] = ()
+    mongodb_uri: str | None = None
+    mongodb_db_name: str = "recall_db"
+    google_client_id: str | None = None
 
     @property
     def all_api_keys(self) -> tuple[str, ...]:
@@ -139,4 +142,7 @@ def load_settings() -> Settings:
         default_initial_stability=float(os.getenv("DEFAULT_INITIAL_STABILITY", "8.0")),
         min_stability_days=float(os.getenv("MIN_STABILITY_DAYS", "1.0")),
         max_stability_days=float(os.getenv("MAX_STABILITY_DAYS", "180.0")),
+        mongodb_uri=(os.getenv("MONGODB_URI") or "").strip() or None,
+        mongodb_db_name=(os.getenv("MONGODB_DB_NAME") or "recall_db").strip() or "recall_db",
+        google_client_id=(os.getenv("GOOGLE_CLIENT_ID") or "").strip() or None,
     )

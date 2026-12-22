@@ -15,6 +15,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Iterator
 
+from app import mongo_store
 from app.schemas import RevisionPlan, TopicRiskSnapshot
 from app.services.retention import (
     DEFAULT_PARAMS,
@@ -286,6 +287,8 @@ def add_topic(
     params: RetentionParams = DEFAULT_PARAMS,
 ) -> str:
     """Create a topic and return its opaque string ID."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.add_topic(subject, title, difficulty, params)
     clean_subject = subject.strip()
     clean_title = title.strip()
     if not clean_subject or not clean_title:
@@ -309,6 +312,8 @@ def add_topic(
 
 def list_topics(db_path: Path) -> list[dict[str, object]]:
     """Return all topics with string IDs and ISO timestamps."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.list_topics()
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT id, subject, title, difficulty, stability_days, created_at "
@@ -336,6 +341,8 @@ def log_study(
     params: RetentionParams = DEFAULT_PARAMS,
 ) -> float:
     """Persist a study/revision log and return updated stability S."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.log_study(topic_id, log_date, activity_type, self_rating, params)
     if activity_type not in ("study", "revision", "quiz"):
         raise ValueError("activity_type must be study, revision, or quiz.")
     if self_rating is not None and not (1 <= self_rating <= 4):
@@ -363,6 +370,8 @@ def log_quiz_attempt(
     params: RetentionParams = DEFAULT_PARAMS,
 ) -> float:
     """Persist a quiz attempt and return updated stability S."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.log_quiz_attempt(topic_id, attempt_date, score_pct, total_questions, params)
     if not (0.0 <= score_pct <= 100.0):
         raise ValueError("score_pct must be between 0 and 100.")
 
@@ -389,6 +398,8 @@ def get_topic_risk_snapshots(
     params: RetentionParams = DEFAULT_PARAMS,
 ) -> list[TopicRiskSnapshot]:
     """Return retention risk snapshots with string IDs and ISO date strings."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_topic_risk_snapshots(as_of=as_of, params=params)
     today = as_of or date.today()
     snapshots: list[TopicRiskSnapshot] = []
 
@@ -450,6 +461,8 @@ def save_revision_plan(
     source: str,
 ) -> str:
     """Persist a generated revision plan and return its string ID."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.save_revision_plan(plan, daily_budget_minutes, source)
     with _connect(db_path) as conn:
         cursor = conn.execute(
             "INSERT INTO revision_plans (plan_date, daily_budget_minutes, source, plan_json) "
@@ -461,6 +474,8 @@ def save_revision_plan(
 
 def get_latest_revision_plan(db_path: Path) -> tuple[RevisionPlan, str, int, str] | None:
     """Return the most recently saved revision plan, or None if none exist."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_latest_revision_plan()
     with _connect(db_path) as conn:
         row = conn.execute(
             "SELECT plan_json, source, daily_budget_minutes, created_at "
@@ -482,6 +497,8 @@ def save_flagged_question(
     reason: str = "Reported by learner",
 ) -> str:
     """Persist a learner-flagged AI question and return its string ID."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.save_flagged_question(topic_id, stem, options, correct_index, explanation, reason)
     db_id = _parse_db_id(topic_id)
     with _connect(db_path) as conn:
         exists = conn.execute("SELECT 1 FROM topics WHERE id = ?", (db_id,)).fetchone()
@@ -510,6 +527,8 @@ def get_progress_series(
     params: RetentionParams = DEFAULT_PARAMS,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, object]]]:
     """Return (retention_series, quiz_series, flagged_questions) with ISO date strings."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_progress_series(days=days, as_of=as_of, params=params)
     today = as_of or date.today()
     start = today - timedelta(days=days - 1)
     retention_series: list[dict[str, object]] = []
@@ -579,6 +598,8 @@ def get_progress_series(
 def create_student(
     db_path: Path, student_id: str, name: str, email: str, password_hash: str
 ) -> dict[str, str]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.create_student(student_id, name, email, password_hash)
     clean_email = email.strip().lower()
     with _connect(db_path) as conn:
         try:
@@ -592,6 +613,8 @@ def create_student(
 
 
 def get_student_by_email(db_path: Path, email: str) -> dict[str, str] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_student_by_email(email)
     clean_email = email.strip().lower()
     with _connect(db_path) as conn:
         row = conn.execute(
@@ -602,6 +625,8 @@ def get_student_by_email(db_path: Path, email: str) -> dict[str, str] | None:
 
 
 def get_student_by_id(db_path: Path, student_id: str) -> dict[str, str] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_student_by_id(student_id)
     with _connect(db_path) as conn:
         row = conn.execute(
             "SELECT id, name, email, password_hash FROM students WHERE id = ?",
@@ -623,6 +648,19 @@ def upsert_unit(
     unlocked: bool,
     events: list[list[object]],
 ) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.upsert_unit(
+            student_id,
+            topic_id,
+            level,
+            best_score=best_score,
+            last_attempt=last_attempt,
+            stability_days=stability_days,
+            review_count=review_count,
+            unlocked=unlocked,
+            events=events,
+        )
+        return
     with _connect(db_path) as conn:
         conn.execute(
             """
@@ -654,6 +692,8 @@ def upsert_unit(
 def get_student_unit(
     db_path: Path, student_id: str, topic_id: str, level: str
 ) -> dict[str, object] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_student_unit(student_id, topic_id, level)
     with _connect(db_path) as conn:
         row = conn.execute(
             "SELECT * FROM kp_units WHERE student_id = ? AND topic_id = ? AND level = ?",
@@ -675,6 +715,8 @@ def get_student_unit(
 
 
 def list_student_units(db_path: Path, student_id: str) -> list[dict[str, object]]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.list_student_units(student_id)
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT * FROM kp_units WHERE student_id = ?", (student_id,)
@@ -707,6 +749,19 @@ def save_kp_attempt(
     created_at_iso: str,
     payload: dict[str, object],
 ) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.save_kp_attempt(
+            attempt_id,
+            student_id,
+            topic_id,
+            level,
+            accuracy,
+            correct_answers,
+            total_questions,
+            created_at_iso,
+            payload,
+        )
+        return
     with _connect(db_path) as conn:
         conn.execute(
             "INSERT INTO kp_attempts "
@@ -727,6 +782,8 @@ def save_kp_attempt(
 
 
 def get_kp_attempt(db_path: Path, attempt_id: str) -> tuple[str, dict[str, object]] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_kp_attempt(attempt_id)
     with _connect(db_path) as conn:
         row = conn.execute(
             "SELECT student_id, payload_json FROM kp_attempts WHERE id = ?", (attempt_id,)
@@ -737,6 +794,8 @@ def get_kp_attempt(db_path: Path, attempt_id: str) -> tuple[str, dict[str, objec
 
 
 def list_kp_attempts(db_path: Path, student_id: str) -> list[dict[str, object]]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.list_kp_attempts(student_id)
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT id, topic_id, level, accuracy, correct_answers, total_questions, created_at "
@@ -757,6 +816,11 @@ def store_generated_quiz(
     questions: list[dict[str, object]],
     expires_at_iso: str,
 ) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.store_generated_quiz(
+            quiz_id, student_id, topic_id, level, source, verified, questions, expires_at_iso
+        )
+        return
     with _connect(db_path) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO kp_generated_quizzes "
@@ -779,6 +843,8 @@ def list_recent_quiz_stems(
     db_path: Path, topic_id: str, level: str, limit: int = 20
 ) -> list[str]:
     """Return recent generated question stems for (topic_id, level) across students."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.list_recent_quiz_stems(topic_id, level, limit=limit)
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT questions_json FROM kp_generated_quizzes "
@@ -803,6 +869,8 @@ def list_recent_quiz_stems(
 
 
 def get_generated_quiz(db_path: Path, quiz_id: str) -> dict[str, object] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_generated_quiz(quiz_id)
     with _connect(db_path) as conn:
         row = conn.execute(
             "SELECT * FROM kp_generated_quizzes WHERE quiz_id = ?", (quiz_id,)
@@ -824,6 +892,9 @@ def get_generated_quiz(db_path: Path, quiz_id: str) -> dict[str, object] | None:
 def save_kp_plan_items(
     db_path: Path, student_id: str, items: list[dict[str, object]]
 ) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.save_kp_plan_items(student_id, items)
+        return
     with _connect(db_path) as conn:
         conn.execute("DELETE FROM kp_plan_items WHERE student_id = ?", (student_id,))
         for item in items:
@@ -849,6 +920,8 @@ def save_kp_plan_items(
 
 
 def get_kp_plan_items(db_path: Path, student_id: str) -> list[dict[str, object]]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_kp_plan_items(student_id)
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT id, topic_id, topic_name, level, due_date, minutes, priority, risk, why_now, source "
@@ -858,18 +931,30 @@ def get_kp_plan_items(db_path: Path, student_id: str) -> list[dict[str, object]]
     return [dict(row) for row in rows]
 
 
-def complete_kp_plan_item(db_path: Path, student_id: str, item_id: str) -> bool:
+def complete_kp_plan_item(db_path: Path, student_id: str, item_id: str) -> dict[str, object] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.complete_kp_plan_item(student_id, item_id)
     with _connect(db_path) as conn:
-        cur = conn.execute(
+        row = conn.execute(
+            "SELECT id, topic_id, topic_name, level, minutes FROM kp_plan_items "
+            "WHERE id = ? AND student_id = ?",
+            (item_id, student_id),
+        ).fetchone()
+        if not row:
+            return None
+        conn.execute(
             "UPDATE kp_plan_items SET completed = 1 WHERE id = ? AND student_id = ?",
             (item_id, student_id),
         )
-        return cur.rowcount > 0
+        return dict(row)
 
 
 def set_challenge_completed(
     db_path: Path, student_id: str, topic_id: str, challenge_id: str, completed: bool
 ) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.set_challenge_completed(student_id, topic_id, challenge_id, completed)
+        return
     with _connect(db_path) as conn:
         if completed:
             conn.execute(
@@ -886,6 +971,8 @@ def set_challenge_completed(
 
 
 def get_completed_challenges(db_path: Path, student_id: str, topic_id: str) -> set[str]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_completed_challenges(student_id, topic_id)
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT challenge_id FROM kp_completed_challenges WHERE student_id = ? AND topic_id = ?",
@@ -903,6 +990,9 @@ def save_kp_recommendation(
     created_at_iso: str,
     payload: dict[str, object],
 ) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.save_kp_recommendation(rec_id, student_id, topic_id, level, created_at_iso, payload)
+        return
     with _connect(db_path) as conn:
         conn.execute(
             "INSERT INTO kp_recommendations (id, student_id, topic_id, level, created_at, payload_json) "
@@ -914,6 +1004,8 @@ def save_kp_recommendation(
 def list_kp_recommendations(
     db_path: Path, student_id: str, limit: int = 12
 ) -> list[dict[str, object]]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.list_kp_recommendations(student_id, limit=limit)
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT payload_json FROM kp_recommendations WHERE student_id = ? "
@@ -934,6 +1026,10 @@ def save_learning_session(
     notes: str,
     timestamp_iso: str,
 ) -> dict[str, object]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.save_learning_session(
+            session_id, student_id, topic_id, level, session_type, duration_minutes, notes, timestamp_iso
+        )
     with _connect(db_path) as conn:
         conn.execute(
             "INSERT INTO kp_learning_sessions "
@@ -956,6 +1052,8 @@ def save_learning_session(
 def list_learning_sessions(
     db_path: Path, student_id: str, limit: int = 50
 ) -> list[dict[str, object]]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.list_learning_sessions(student_id, limit=limit)
     with _connect(db_path) as conn:
         rows = conn.execute(
             "SELECT id, student_id, topic_id, level, session_type, duration_minutes, notes, timestamp "
@@ -976,6 +1074,11 @@ def save_kp_feedback(
     comment: str,
     created_at_iso: str,
 ) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.save_kp_feedback(
+            fb_id, student_id, item_type, item_id, rating, flag_reason, comment, created_at_iso
+        )
+        return
     with _connect(db_path) as conn:
         conn.execute(
             "INSERT INTO kp_feedback (id, student_id, item_type, item_id, rating, flag_reason, comment, created_at) "
@@ -985,6 +1088,9 @@ def save_kp_feedback(
 
 
 def delete_student_account(db_path: Path, student_id: str) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.delete_student_account(student_id)
+        return
     with _connect(db_path) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("DELETE FROM students WHERE id = ?", (student_id,))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -14,6 +15,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.repository import get_student_by_id
 
+logger = logging.getLogger(__name__)
+
 _ALGORITHM = "HS256"
 _PBKDF2_ROUNDS = 120_000
 _bearer = HTTPBearer(auto_error=False)
@@ -23,7 +26,12 @@ _DEV_FALLBACK_SECRET = "dev-only-change-me-in-production-kp-jwt-secret"
 
 
 def _jwt_secret() -> str:
-    return os.getenv("JWT_SECRET", _DEV_FALLBACK_SECRET)
+    secret = (os.getenv("JWT_SECRET") or "").strip()
+    if not secret:
+        if os.getenv("RENDER") or os.getenv("K_SERVICE") or os.getenv("ENVIRONMENT") == "production":
+            logger.warning("JWT_SECRET is not set in production; using fallback dev secret.")
+        return _DEV_FALLBACK_SECRET
+    return secret
 
 
 def hash_password(password: str) -> str:

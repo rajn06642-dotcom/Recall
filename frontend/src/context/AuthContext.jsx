@@ -45,6 +45,15 @@ export function AuthProvider({ children }) {
     [persistSession]
   )
 
+  const googleLogin = useCallback(
+    async (credential) => {
+      const data = await api.googleLogin(credential)
+      persistSession(data.token, data.student)
+      return data
+    },
+    [persistSession]
+  )
+
   const continueAsDemo = useCallback(async () => {
     if (String(import.meta.env.VITE_USE_MOCKS).toLowerCase() === 'true') {
       persistSession(authFixture.token, authFixture.student)
@@ -77,10 +86,11 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(token && student),
       login,
       register,
+      googleLogin,
       continueAsDemo,
       logout,
     }),
-    [token, student, login, register, continueAsDemo, logout]
+    [token, student, login, register, googleLogin, continueAsDemo, logout]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

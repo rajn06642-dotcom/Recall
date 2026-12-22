@@ -394,6 +394,80 @@ class MixedQuizPayload(BaseModel):
     questions: list[MixedQuestion] = Field(..., min_length=1, max_length=12)
 
 
+class MixedVerifyItem(BaseModel):
+    question_number: int = Field(..., ge=1)
+    correct_indices: list[int] = Field(..., min_length=1, max_length=3)
+
+
+class MixedVerifyPayload(BaseModel):
+    answers: list[MixedVerifyItem] = Field(..., min_length=1)
+
+
+def _verify_mixed_questions_blind(
+    questions: list[dict[str, object]],
+    subject: str,
+    topic_name: str,
+    client: GeminiClient,
+) -> tuple[list[dict[str, object]], int, int]:
+    """Run a second independent Gemini pass without answer keys and drop disagreements."""
+    if not questions:
+        return [], 0, 0
+
+    blocks: list[str] = []
+    for idx, q in enumerate(questions, start=1):
+        opts = q.get("options") or []
+        opts_txt = "\n".join(f"  {i}. {opt}" for i, opt in enumerate(opts))
+        q_type = str(q.get("type", "mcq"))
+        extra = ""
+        code = q.get("code")
+        if isinstance(code, dict) and code.get("source"):
+            extra += f"\nCode ({code.get('language', 'python')}):\n{code['source']}\n"
+        scen = q.get("scenario")
+        if isinstance(scen, dict) and scen.get("text"):
+            extra += f"\nScenario ({scen.get('industry', '')}): {scen['text']}\n"
+        rule = "Select ALL 2-3 correct option indices." if q_type == "multi_select" else "Select the single best option index."
+        blocks.append(f"Q{idx} [{q_type}] ({rule}): {q.get('prompt')}{extra}\n{opts_txt}")
+
+    prompt = (
+        f"You are an independent STEM reviewer verifying quiz questions for {subject} — {topic_name}.\n"
+        f"Answer each question independently from scratch using 0-based option indices (0..3).\n\n"
+        + "\n\n".join(blocks)
+    )
+    verification = client.generate_structured(
+        prompt=prompt,
+        schema=MixedVerifyPayload,
+        temperature=0.0,
+    )
+    answers_by_num = {a.question_number: sorted({i for i in a.correct_indices if 0 <= i < 4}) for a in verification.answers}
+
+    agreed: list[dict[str, object]] = []
+    checked = 0
+    agreed_count = 0
+    for idx, q in enumerate(questions, start=1):
+        ver_indices = answers_by_num.get(idx)
+        if not ver_indices:
+            continue
+        checked += 1
+        opts = list(q.get("options") or [])
+        if q.get("type") == "multi_select":
+            expected = sorted(opts.index(ans) for ans in (q.get("correct_answers") or []) if ans in opts)
+        else:
+            ans = q.get("correct_answer")
+            expected = [opts.index(ans)] if ans in opts else []
+        if ver_indices == expected:
+            agreed.append(q)
+            agreed_count += 1
+        else:
+            logger.info(
+                "Mixed quiz verifier disagreed on Q%d for '%s' (author=%s, verifier=%s); dropping.",
+                idx,
+                topic_name,
+                expected,
+                ver_indices,
+            )
+    return agreed, agreed_count, checked
+
+
 def generate_mixed_kp_quiz(
     *,
     subject: str,
@@ -515,7 +589,22 @@ def generate_mixed_kp_quiz(
             q_dict["correct_answer"] = next(iter(correct_set))
         out.append(q_dict)
 
-    rng.shuffle(out)
-    stats.verifier_checked = len(out)
-    stats.verifier_agreed = len(out)
-    return out[:num_questions], stats
+    candidates = out[:num_questions]
+    try:
+        agreed, agreed_count, checked = _verify_mixed_questions_blind(
+            candidates, subject, topic_name, llm
+        )
+        stats.verifier_checked = checked
+        stats.verifier_agreed = agreed_count
+        stats.verifier_dropped = max(0, len(candidates) - len(agreed))
+        if checked == 0:
+            stats.verifier_skipped_or_failed = True
+            rng.shuffle(candidates)
+            return candidates, stats
+        rng.shuffle(agreed)
+        return agreed, stats
+    except GeminiClientError as exc:
+        logger.warning("Blind verification skipped for mixed quiz '%s': %s", topic_name, exc)
+        stats.verifier_skipped_or_failed = True
+        rng.shuffle(candidates)
+        return candidates, stats

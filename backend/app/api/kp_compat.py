@@ -93,11 +93,16 @@ FEATURE_LABELS: dict[str, str] = {
 }
 
 
-def _compute_streak_days(attempts: list[dict[str, Any]]) -> int:
+def _compute_streak_days(
+    attempts: list[dict[str, Any]],
+    sessions: list[dict[str, Any]] | None = None,
+) -> int:
     """Compute consecutive active study days ending today or yesterday."""
-    if not attempts:
+    active_dates = {str(a["created_at"])[:10] for a in attempts if a.get("created_at")}
+    if sessions:
+        active_dates.update(str(s["timestamp"])[:10] for s in sessions if s.get("timestamp"))
+    if not active_dates:
         return 0
-    active_dates = {str(a["created_at"])[:10] for a in attempts}
     streak = 0
     cursor = date.today()
     while cursor.isoformat() in active_dates or (
@@ -106,7 +111,7 @@ def _compute_streak_days(attempts: list[dict[str, Any]]) -> int:
         if cursor.isoformat() in active_dates:
             streak += 1
         cursor -= timedelta(days=1)
-    return max(streak, 1)
+    return streak
 
 
 def _tier_to_kp_risk(tier: str) -> str:
@@ -242,16 +247,29 @@ class LoginRequest(BaseModel):
     password: str
 
 
-@router.post("/auth/register")
-def register(payload: RegisterRequest, request: Request) -> dict[str, Any]:
-    db_path = request.app.state.settings.db_path
-    student_id = f"stu-{uuid.uuid4().hex[:10]}"
-    try:
-        student = create_student(db_path, student_id, payload.name, payload.email, hash_password(payload.password))
-    except FileExistsError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(..., min_length=10)
 
-    # Unlock beginner for every catalog topic
+
+def _verify_google_id_token(credential: str, client_id: str | None) -> dict[str, Any]:
+    """Verify a Google ID token and return its claims (email, name, sub)."""
+    try:
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token as google_id_token
+
+        req = google_requests.Request()
+        if client_id:
+            return dict(google_id_token.verify_oauth2_token(credential, req, client_id))
+        return dict(google_id_token.verify_oauth2_token(credential, req))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Invalid Google sign-in token: {exc}",
+        ) from exc
+
+
+def _unlock_beginner_units(request: Request, student_id: str) -> None:
+    db_path = request.app.state.settings.db_path
     for entry in request.app.state.catalog.list_entries():
         slug = entry["slug"]
         for lvl in LEVEL_ORDER:
@@ -268,6 +286,18 @@ def register(payload: RegisterRequest, request: Request) -> dict[str, Any]:
                 unlocked=(lvl == "beginner"),
                 events=[],
             )
+
+
+@router.post("/auth/register")
+def register(payload: RegisterRequest, request: Request) -> dict[str, Any]:
+    db_path = request.app.state.settings.db_path
+    student_id = f"stu-{uuid.uuid4().hex[:10]}"
+    try:
+        student = create_student(db_path, student_id, payload.name, payload.email, hash_password(payload.password))
+    except FileExistsError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    _unlock_beginner_units(request, student_id)
     token = create_access_token(student["id"], student["email"])
     return {"token": token, "student": student}
 
@@ -279,6 +309,26 @@ def login(payload: LoginRequest, request: Request) -> dict[str, Any]:
     if not row or not verify_password(payload.password, row["password_hash"]):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
     student = {"id": row["id"], "name": row["name"], "email": row["email"]}
+    token = create_access_token(student["id"], student["email"])
+    return {"token": token, "student": student}
+
+
+@router.post("/auth/google")
+def google_login(payload: GoogleLoginRequest, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    claims = _verify_google_id_token(payload.credential, settings.google_client_id)
+    email = str(claims.get("email") or "").strip().lower()
+    if not email or not claims.get("email_verified", True):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Google account email is not verified.")
+    name = str(claims.get("name") or email.split("@")[0]).strip()
+    db_path = settings.db_path
+    row = get_student_by_email(db_path, email)
+    if row:
+        student = {"id": row["id"], "name": row["name"], "email": row["email"]}
+    else:
+        student_id = f"stu-{uuid.uuid4().hex[:10]}"
+        student = create_student(db_path, student_id, name, email, hash_password(uuid.uuid4().hex))
+        _unlock_beginner_units(request, student_id)
     token = create_access_token(student["id"], student["email"])
     return {"token": token, "student": student}
 
@@ -393,6 +443,7 @@ def get_quiz(
     level: str = Query("beginner"),
     count: int | None = Query(None, ge=1, le=10),
     source: str = Query("ai"),
+    placement: bool = Query(False),
     creds: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
 ) -> dict[str, Any]:
     safe_level = level if level in LEVEL_ORDER else "beginner"
@@ -402,6 +453,14 @@ def get_quiz(
 
     target_count = count or LEVEL_META[safe_level]["default_count"]
     student_id = _optional_student_id(request, creds)
+
+    if student_id and safe_level != "beginner" and not placement:
+        unit = get_student_unit(request.app.state.settings.db_path, student_id, topic_id, safe_level)
+        if not unit or not bool(unit.get("unlocked")):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"{safe_level.title()} level is locked. Pass the previous level first or take a placement quiz.",
+            )
 
     if source == "ai":
         settings = request.app.state.settings
@@ -726,7 +785,7 @@ def get_dashboard(
     ]
     logged_sessions = list_learning_sessions(db_path, student_id)
     total_study_minutes = sum(int(s.get("duration_minutes") or 0) for s in logged_sessions) + len(attempts) * 10
-    streak_days = _compute_streak_days(attempts)
+    streak_days = _compute_streak_days(attempts, logged_sessions)
 
     if not insights:
         insights.append({"kind": "tip", "title": "Start your baseline", "detail": "Complete a Beginner quiz to generate personalized forgetting risk insights."})
@@ -807,7 +866,52 @@ def get_prediction(
     }
 
 
-def _build_and_save_plan(request: Request, student_id: str, daily_minutes: int = 45) -> dict[str, Any]:
+def _record_study_boost(
+    request: Request,
+    student_id: str,
+    topic_id: str,
+    level: str,
+    duration_minutes: int = 15,
+) -> None:
+    """Update unit stability and last_attempt when a learner logs a study session or completes a plan item."""
+    safe_level = level if level in LEVEL_ORDER else "beginner"
+    if not request.app.state.catalog.get_entry(topic_id):
+        return
+    db_path = request.app.state.settings.db_path
+    ml_service = request.app.state.ml_service
+    prev_unit = get_student_unit(db_path, student_id, topic_id, safe_level)
+    prev_state = _compute_unit_state(prev_unit, safe_level, ml_service)
+    diff = int(LEVEL_META[safe_level]["difficulty"])
+    today_iso = date.today().isoformat()
+    eff_rating = 4 if duration_minutes >= 30 else 3 if duration_minutes >= 15 else 2
+    events = list(prev_unit["events"]) if prev_unit else []
+    events.append([today_iso, None, eff_rating])
+    new_s = update_stability(
+        float(prev_state["stability_days"]),
+        diff,
+        self_rating=eff_rating,
+        review_count=len(events),
+    )
+    upsert_unit(
+        db_path,
+        student_id,
+        topic_id,
+        safe_level,
+        best_score=prev_unit["best_score"] if prev_unit else None,
+        last_attempt=today_iso,
+        stability_days=new_s,
+        review_count=len(events),
+        unlocked=(bool(prev_unit["unlocked"]) if prev_unit else safe_level == "beginner"),
+        events=events,
+    )
+
+
+def _build_and_save_plan(
+    request: Request,
+    student_id: str,
+    daily_minutes: int = 45,
+    exam_date: str | None = None,
+) -> dict[str, Any]:
     db_path = request.app.state.settings.db_path
     catalog = request.app.state.catalog
     ml_service = request.app.state.ml_service
@@ -841,9 +945,17 @@ def _build_and_save_plan(request: Request, student_id: str, daily_minutes: int =
                 )
             )
 
+    parsed_exam: date | None = None
+    if exam_date:
+        try:
+            parsed_exam = date.fromisoformat(str(exam_date)[:10])
+        except ValueError:
+            parsed_exam = None
+
     plan_obj, src = generate_revision_plan(
         snapshots=snapshots,
-        daily_budget_minutes=daily_minutes,
+        daily_budget_minutes=max(15, min(240, int(daily_minutes))),
+        exam_date=parsed_exam,
         client=GeminiClient(request.app.state.settings),
     )
 
@@ -867,8 +979,17 @@ def _build_and_save_plan(request: Request, student_id: str, daily_minutes: int =
             }
         )
     save_kp_plan_items(db_path, student_id, items)
-    streak_days = _compute_streak_days(list_kp_attempts(db_path, student_id))
-    return {"streak_days": streak_days, "streak_target": 7, "source": src, "items": items}
+    attempts = list_kp_attempts(db_path, student_id)
+    sessions = list_learning_sessions(db_path, student_id)
+    streak_days = _compute_streak_days(attempts, sessions)
+    return {
+        "streak_days": streak_days,
+        "streak_target": 7,
+        "daily_minutes": max(15, min(240, int(daily_minutes))),
+        "exam_date": parsed_exam.isoformat() if parsed_exam else None,
+        "source": src,
+        "items": items,
+    }
 
 
 @router.get("/plan/{student_id}")
@@ -883,18 +1004,30 @@ def get_plan(
     if not items:
         return _build_and_save_plan(request, student_id)
     src = items[0].get("source", "fallback")
-    streak_days = _compute_streak_days(list_kp_attempts(db_path, student_id))
+    attempts = list_kp_attempts(db_path, student_id)
+    sessions = list_learning_sessions(db_path, student_id)
+    streak_days = _compute_streak_days(attempts, sessions)
     return {"streak_days": streak_days, "streak_target": 7, "source": src, "items": items}
 
 
 @router.post("/plan/{student_id}/regenerate")
-def regenerate_plan(
+async def regenerate_plan(
     student_id: str,
     request: Request,
     student: dict[str, str] = Depends(get_current_student),
 ) -> dict[str, Any]:
     ensure_student_owner(student_id, student)
-    return _build_and_save_plan(request, student_id)
+    daily_minutes = 45
+    exam_date = None
+    try:
+        raw = await request.json()
+        if isinstance(raw, dict):
+            if raw.get("daily_minutes") is not None:
+                daily_minutes = int(raw["daily_minutes"])
+            exam_date = raw.get("exam_date") or None
+    except Exception:
+        pass
+    return _build_and_save_plan(request, student_id, daily_minutes=daily_minutes, exam_date=exam_date)
 
 
 @router.post("/plan/{item_id}/complete")
@@ -903,7 +1036,15 @@ def complete_plan_item(
     request: Request,
     student: dict[str, str] = Depends(get_current_student),
 ) -> dict[str, bool]:
-    complete_kp_plan_item(request.app.state.settings.db_path, student["id"], item_id)
+    item = complete_kp_plan_item(request.app.state.settings.db_path, student["id"], item_id)
+    if item:
+        _record_study_boost(
+            request,
+            student["id"],
+            str(item.get("topic_id", "")),
+            str(item.get("level", "beginner")),
+            duration_minutes=int(item.get("minutes") or 20),
+        )
     return {"ok": True}
 
 
@@ -1284,6 +1425,61 @@ def list_ai_recommendations(
 # ---------------------------------------------------------------------------
 
 
+class SyllabusSubtopic(BaseModel):
+    name: str = Field(..., min_length=2)
+    difficulty: int = Field(..., ge=1, le=5)
+    prerequisites: list[str] = Field(default_factory=list)
+
+
+class SyllabusAnalysisPayload(BaseModel):
+    subtopics: list[SyllabusSubtopic] = Field(..., min_length=1, max_length=8)
+
+
+@router.post("/ai/analyze-syllabus")
+def analyze_syllabus(
+    body: dict[str, Any],
+    request: Request,
+    student: dict[str, str] = Depends(get_current_student),
+) -> dict[str, Any]:
+    text = str(body.get("text", "")).strip()
+    if len(text) < 10:
+        raise HTTPException(status_code=400, detail="Provide at least 10 characters of syllabus text.")
+    settings = request.app.state.settings
+    prompt = (
+        "Split the following syllabus or study notes into 3 to 6 atomic subtopics.\n"
+        "For each subtopic, estimate difficulty (1=very easy .. 5=very hard) and list 0-2 short prerequisites.\n\n"
+        f"Syllabus text:\n{text[:2000]}"
+    )
+    try:
+        res = GeminiClient(settings).generate_structured(
+            prompt=prompt,
+            schema=SyllabusAnalysisPayload,
+            temperature=0.3,
+        )
+        return {
+            "subtopics": [s.model_dump() for s in res.subtopics],
+            "generated_by": {"provider": "Gemini", "model": settings.gemini_model},
+            "source": "gemini",
+        }
+    except GeminiClientError:
+        parts = [p.strip(" .;:-") for p in text.replace("\n", ",").split(",") if p.strip()]
+        if not parts:
+            parts = [text[:60]]
+        subtopics = [
+            {
+                "name": p[:60],
+                "difficulty": min(5, max(2, 2 + (idx % 3))),
+                "prerequisites": [parts[idx - 1][:40]] if idx > 0 else [],
+            }
+            for idx, p in enumerate(parts[:6])
+        ]
+        return {
+            "subtopics": subtopics,
+            "generated_by": {"provider": "Fallback", "model": "rule-based-parser"},
+            "source": "fallback",
+        }
+
+
 @router.post("/learning-sessions")
 def log_learning_session(
     body: dict[str, Any],
@@ -1308,6 +1504,7 @@ def log_learning_session(
         notes,
         now_iso,
     )
+    _record_study_boost(request, student["id"], topic_id, safe_level, duration_minutes=duration)
     return {"ok": True, "session": sess}
 
 

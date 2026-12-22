@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { GoogleSignInButton } from '../components/ui/GoogleSignInButton'
 import { RecallBrand } from './LandingPage'
 
 export default function LoginPage() {
-  const { isAuthenticated, login } = useAuth()
+  const { isAuthenticated, login, googleLogin } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
 
@@ -42,6 +43,23 @@ export default function LoginPage() {
       setSubmitting(false)
     }
   }
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setSubmitError('')
+      setSubmitting(true)
+      try {
+        await googleLogin(credential)
+        pushToast({ title: 'Welcome back', description: 'Signed in with Google.', variant: 'success' })
+        navigate('/', { replace: true })
+      } catch (err) {
+        setSubmitError(err?.message || 'Google sign-in failed. Please try again.')
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [googleLogin, navigate, pushToast]
+  )
 
   return (
     <main className="auth-screen">
@@ -122,6 +140,12 @@ export default function LoginPage() {
               <ArrowRight size={16} />
             </button>
           </form>
+
+          <GoogleSignInButton
+            onCredential={handleGoogleCredential}
+            onError={setSubmitError}
+            disabled={submitting}
+          />
 
           <div className="auth-switch">
             New to Recall? <Link to="/register">Create an account</Link>

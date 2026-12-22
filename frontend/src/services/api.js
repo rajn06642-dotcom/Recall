@@ -43,7 +43,6 @@ export const IS_HYBRID = API_MODE === 'hybrid'
 
 // Endpoints NOT yet implemented on the FastAPI backend (used only in hybrid mode)
 export const MOCK_FALLBACK = new Set([
-  'analyzeSyllabus',
   'advanceDemoDays',
   'getDemoStatus',
   'seedDemoStudent',
@@ -72,10 +71,11 @@ export const api = {
   },
 
   getQuiz(topicId, options = {}) {
-    const { level = 'beginner', count, source = 'ai' } = typeof options === 'number' ? { count: options } : options
+    const { level = 'beginner', count, source = 'ai', placement = false } = typeof options === 'number' ? { count: options } : options
     if (shouldMock('getQuiz')) return mockGetQuiz(topicId, { level, count, source })
     const params = new URLSearchParams({ level, source })
     if (count) params.set('count', String(count))
+    if (placement) params.set('placement', '1')
     return httpRequest(`/quiz/${encodeURIComponent(topicId)}?${params.toString()}`, {
       timeoutMs: 90000,
     })
@@ -158,6 +158,10 @@ export const api = {
       : httpRequest('/auth/register', { method: 'POST', body: payload })
   },
 
+  googleLogin(credential) {
+    return httpRequest('/auth/google', { method: 'POST', body: { credential } })
+  },
+
   logSession(payload) {
     return shouldMock('logSession')
       ? mockLogSession(payload)
@@ -218,10 +222,13 @@ export const api = {
     return shouldMock('seedDemoStudent') ? mockSeedDemoStudent() : httpRequest('/demo/seed-student', { method: 'POST' })
   },
 
-  regeneratePlan(studentId) {
+  regeneratePlan(studentId, options = {}) {
     return shouldMock('regeneratePlan')
       ? mockGetPlan(studentId)
-      : httpRequest(`/plan/${encodeURIComponent(studentId)}/regenerate`, { method: 'POST' })
+      : httpRequest(`/plan/${encodeURIComponent(studentId)}/regenerate`, {
+          method: 'POST',
+          body: options,
+        })
   },
 
   listRecommendations(studentId) {
