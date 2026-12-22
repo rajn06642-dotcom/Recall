@@ -38,11 +38,9 @@ export function Gauge({ probability = 0.5, risk = 'medium', label = 'Forgetting 
             strokeLinecap="round"
           />
           {/* Needle group */}
-          <motion.g
-            style={{ transformOrigin: '110px 108px' }}
-            initial={prefersReduced ? { rotate: angle } : { rotate: -90 }}
-            animate={{ rotate: angle }}
-            transition={prefersReduced ? { duration: 0 } : springSoft}
+          <g
+            transform={`rotate(${angle} 110 108)`}
+            style={{ transition: prefersReduced ? 'none' : 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)' }}
           >
             <line
               x1="110"
@@ -55,7 +53,7 @@ export function Gauge({ probability = 0.5, risk = 'medium', label = 'Forgetting 
             />
             <circle cx="110" cy="108" r="8" fill={meta.color} />
             <circle cx="110" cy="108" r="3.5" fill="var(--surface-solid)" />
-          </motion.g>
+          </g>
         </svg>
         <div className="flex justify-between px-3 -mt-1 text-[11px] text-[var(--text-muted)]">
           <span>Low</span>
