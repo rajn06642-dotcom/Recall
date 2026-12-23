@@ -155,13 +155,11 @@ function rig(vrm) {
     vrm.update(dt)
   }
 }
-export async function mountMira(canvas, url, options, signal) {
+export async function mountMira(canvas, bytes, options, signal) {
   const loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser))
-  const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error('Model unavailable')
   const {
     userData: { vrm },
-  } = await loader.parseAsync(await response.arrayBuffer(), '')
+  } = await loader.parseAsync(bytes, '')
   if (signal.aborted) {
     VRMUtils.deepDispose(vrm.scene)
     return
@@ -207,13 +205,15 @@ export async function mountMira(canvas, url, options, signal) {
         h = canvas.clientHeight
       if (!w || !h) return
       const scale = Math.min(2, Math.max(options.compact ? 1.35 : 1.65, devicePixelRatio || 1), 1200 / Math.max(w, h))
-      renderer.setSize(Math.round(w * scale), Math.round(h * scale), false)
+      const width = Math.round(w * scale), height = Math.round(h * scale)
+      if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false)
     }
     size()
     let t = 0,
       elapsed = 0,
       previous = 0,
       frame,
+      warmed = false,
       visible = true,
       disposed = false,
       gesture
@@ -228,7 +228,7 @@ export async function mountMira(canvas, url, options, signal) {
       pointer.x = pointer.y = 0
     }
     const tick = (now) => {
-      if (disposed || document.hidden || (!visible && !options.onStep)) return
+      if (disposed || !canvas.isConnected || document.hidden || (!visible && !options.onStep)) return
       frame = requestAnimationFrame(tick)
       if (now - previous + 1 < 1000 / (options.compact ? 24 : 36)) return
       const dt = clamp((now - previous) / 1000, 0.001, 0.08)
@@ -251,7 +251,14 @@ export async function mountMira(canvas, url, options, signal) {
     const restart = () => {
       previous = performance.now()
       cancelAnimationFrame(frame)
-      if ((visible || options.onStep) && !document.hidden && !disposed) frame = requestAnimationFrame(tick)
+      if (warmed && (visible || options.onStep) && !document.hidden && !disposed) frame = requestAnimationFrame(tick)
+    }
+    options.restart = () => {
+      gesture = undefined
+      visible = true
+      reset()
+      size()
+      restart()
     }
     const resize = new ResizeObserver(size)
     resize.observe(canvas)
@@ -278,12 +285,16 @@ export async function mountMira(canvas, url, options, signal) {
     signal.addEventListener('abort', destroy, { once: true })
     frameCamera(options.onStep ? 1 : 0)
     pose(0, 0.016, 'idle', 0, pointer, options.onStep ? choreography(0) : null)
+    await renderer.compileAsync(scene, camera)
+    if (disposed) return
     renderer.render(scene, camera)
+    warmed = true
     restart()
-    options.onReady?.()
   } catch (error) {
-    VRMUtils.deepDispose(vrm.scene)
-    renderer?.dispose()
+    if (!signal.aborted) {
+      VRMUtils.deepDispose(vrm.scene)
+      renderer?.dispose()
+    }
     throw error
   }
 }

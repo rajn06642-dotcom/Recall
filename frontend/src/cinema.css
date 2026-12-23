@@ -146,6 +146,7 @@
   --grip: 0;
   --release: 0;
   --arrive: 0;
+  --initial-x: calc(var(--size) * .18);
 }
 .playing .pilot {
   z-index: 2;
@@ -157,8 +158,23 @@
   background: radial-gradient(ellipse,#07052199,transparent 70%);
   opacity: calc(var(--arrive) * (1 - var(--release))); z-index: -1;
 }
+.mira-renderer { position: absolute; inset: 0; }
+/* Trace the panel edge until WebGL draws its first frame. */
+.playing:not([style]) .access-panel::after {
+  animation: panel-trace 1.45s ease-in-out infinite alternate;
+}
+@keyframes panel-arrive {
+  from { opacity: 0; translate: 5vw 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes panel-trace {
+  from { top: 8%; opacity: .2; }
+  50% { opacity: .95; }
+  to { top: 92%; opacity: .3; }
+}
 .playing .access-panel {
-  transform: translateX(var(--panel-x,0)) scaleX(calc(.065 + .935 * var(--open)));
+  animation: panel-arrive .55s ease-out both;
+  transform: translateX(var(--panel-x,var(--initial-x))) scaleX(calc(.065 + .935 * var(--open)));
 }
 .playing .access-panel::after {
   content: ''; position: absolute; left: -4px; top: 34%; width: 8px; height: 110px;
@@ -182,6 +198,7 @@
     max-width: 470px;
     perspective: 1000px;
   }
+  .playing .access-panel { --initial-x: calc(57cqw + var(--size) * .3096); }
   .playing .access-panel::after { top: 18%; }
   .pilot { justify-self: center; margin: 0; }
   .access-panel { grid-column: 1; grid-row: 2; padding: clamp(18px,5.2vw,30px); border-radius: 24px; }
