@@ -1,3 +1,4 @@
+import { useStudyDestination } from '../hooks/useStudyDestination'
 import { AuthStage } from '../components/AuthStage'
 import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -10,6 +11,7 @@ export default function RegisterPage() {
   const { isAuthenticated, register, googleLogin } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
+  const destination = useStudyDestination()
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -47,7 +49,7 @@ export default function RegisterPage() {
         consent_accepted: consent,
       })
       pushToast({ title: 'Account created', description: 'Welcome to Recall.', variant: 'success' })
-      navigate('/', { replace: true })
+      navigate(destination, { replace: true })
     } catch (err) {
       setSubmitError(err?.message || 'Unable to create account. Please try again.')
     } finally {
@@ -62,18 +64,18 @@ export default function RegisterPage() {
       try {
         await googleLogin(credential)
         pushToast({ title: 'Welcome to Recall', description: 'Signed in with Google.', variant: 'success' })
-        navigate('/', { replace: true })
+        navigate(destination, { replace: true })
       } catch (err) {
         setSubmitError(err?.message || 'Google sign-in failed. Please try again.')
       } finally {
         setSubmitting(false)
       }
     },
-    [googleLogin, navigate, pushToast]
+    [destination, googleLogin, navigate, pushToast]
   )
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to={destination} replace />
   }
 
   return (
@@ -171,7 +173,7 @@ export default function RegisterPage() {
       />
 
       <div className="auth-switch">
-        Already have an account? <Link to="/login">Sign in</Link>
+        Already have an account? <Link to="/login" state={{ destination }}>Sign in</Link>
       </div>
 
       <div className="auth-privacy">

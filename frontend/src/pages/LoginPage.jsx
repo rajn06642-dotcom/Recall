@@ -1,3 +1,4 @@
+import { useStudyDestination } from '../hooks/useStudyDestination'
 import { AuthStage } from '../components/AuthStage'
 import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -10,6 +11,7 @@ export default function LoginPage() {
   const { isAuthenticated, login, googleLogin, continueAsDemo } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
+  const destination = useStudyDestination()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -32,7 +34,7 @@ export default function LoginPage() {
     try {
       await login({ email: email.trim(), password })
       pushToast({ title: 'Welcome back', description: 'Signed in to Recall.', variant: 'success' })
-      navigate('/', { replace: true })
+      navigate(destination, { replace: true })
     } catch (err) {
       setSubmitError(err?.message || 'Unable to sign in. Please try again.')
     } finally {
@@ -47,18 +49,18 @@ export default function LoginPage() {
       try {
         await googleLogin(credential)
         pushToast({ title: 'Welcome back', description: 'Signed in with Google.', variant: 'success' })
-        navigate('/', { replace: true })
+        navigate(destination, { replace: true })
       } catch (err) {
         setSubmitError(err?.message || 'Google sign-in failed. Please try again.')
       } finally {
         setSubmitting(false)
       }
     },
-    [googleLogin, navigate, pushToast]
+    [destination, googleLogin, navigate, pushToast]
   )
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to={destination} replace />
   }
 
   return (
@@ -130,7 +132,7 @@ export default function LoginPage() {
       )}
 
       <div className="auth-switch">
-        New to Recall? <Link to="/register">Create an account</Link>
+        New to Recall? <Link to="/register" state={{ destination }}>Create an account</Link>
       </div>
 
       <div className="auth-privacy">

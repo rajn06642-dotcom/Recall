@@ -62,7 +62,7 @@ export default function DashboardPage() {
           </Button>
           <Button variant="secondary" size="sm" onClick={() => navigate('/tutor')}>
             <Sparkles className="h-4 w-4 text-[var(--accent-violet)]" aria-hidden="true" />
-            Open AI Tutor
+            Ask Priya
           </Button>
           <Button size="sm" onClick={() => navigate(next ? '/planner' : '/topics')}>
             <BookOpen className="h-4 w-4" aria-hidden="true" />

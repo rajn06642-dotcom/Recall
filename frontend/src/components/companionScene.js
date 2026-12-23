@@ -74,12 +74,21 @@ export async function mountCompanion(canvas, { compact, pose, story }, active) {
   hair.alphaTest = .035
   hair.depthWrite = false
   hair.roughness = .88
+  // Tint the neutral fabric while keeping the shirt and pinstripes light.
+  const suit = actor.getObjectByName('Outfit_formal').material
+  suit.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      float highlight = smoothstep(0.45, 0.86, diffuseColor.g);
+      diffuseColor.rgb *= mix(vec3(0.20, 0.31, 0.62), vec3(1.0), highlight);
+    `)
+  }
   const face = actor.getObjectByName('Body')
   const get = name => actor.getObjectByName('mixamorig' + name)
   const arm = { upper: get('LeftArm'), lower: get('LeftForeArm'), wrist: get('LeftHand'), finger: get('LeftHandMiddle1') }
   const head = get('Head')
   const mixer = new AnimationMixer(actor)
-  const actions = ['Idle', 'Think', 'Confident', 'Walk'].map(name => {
+  const actions = ['Idle', 'Think', 'Confident', 'Walk', 'Wave'].map(name => {
     const clip = gltf.animations.find(item => item.name === name)
     return mixer.clipAction(clip).setEffectiveWeight(name === 'Idle' ? 1 : 0).play()
   })
@@ -106,7 +115,11 @@ export async function mountCompanion(canvas, { compact, pose, story }, active) {
     const hold = pose?.current.hold ?? 0
     const pull = pose?.current.pull ?? 0
     const walk = pose?.current.walk ?? 0
-    actions[0].weight = Math.max(0, 1-think-confident-walk)
+    const greeting = story && !reduced.matches
+      ? (1 - MathUtils.smoothstep(elapsed, 3.7, 5.1)) * (1 - Math.min(progress * 2, 1))
+      : 0
+    actions[4].weight = greeting
+    actions[0].weight = Math.max(0, 1-think-confident-walk-greeting)
     actions[1].weight = think
     actions[2].weight = confident
     actions[3].weight = walk

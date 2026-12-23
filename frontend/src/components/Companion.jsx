@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Layers } from 'lucide-react'
 
 export function Companion({ compact = false, pose, story }) {
   const ref = useRef(null)
@@ -14,7 +15,7 @@ export function Companion({ compact = false, pose, story }) {
         dispose = await mountCompanion(canvas, { compact, pose, story }, () => active)
         if (!active) dispose?.()
       }).catch(error => {
-        if (active) console.warn('Using portrait fallback', error)
+        if (active) console.warn('Using Recall icon fallback', error)
       })
     })
     observer.observe(pose ? canvas.closest('.docking') : canvas)
@@ -29,7 +30,7 @@ export function Companion({ compact = false, pose, story }) {
     <div className={compact ? 'companion mini' : 'companion'} aria-hidden="true">
       <div className="illuminated-ring" />
       <canvas ref={ref} width="600" height="600" />
-      <img className="portrait" src="/priya.jpg" alt="" />
+      <Layers className="assistant-mark" />
     </div>
   )
 }

@@ -1,6 +1,6 @@
 # Recall character credits
 
-Priya, including the preview portrait, comes from [Avatar Studio by Rohit Biradar](https://github.com/memoriesrohit/avatar-studio). The original [model](https://github.com/memoriesrohit/avatar-studio/blob/main/models/priya_casual.glb) was trimmed to a single outfit and four animations for Recall. See [Avatar Studio license](./avatar-license.txt).
+Priya comes from [Avatar Studio by Rohit Biradar](https://github.com/memoriesrohit/avatar-studio). The original [model](https://github.com/memoriesrohit/avatar-studio/blob/main/models/priya_casual.glb) was trimmed to the formal suit and five animations for Recall. See [Avatar Studio license](./avatar-license.txt).
 
 # Third-party notices
 

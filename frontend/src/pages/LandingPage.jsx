@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BrainCircuit, CalendarCheck2, ChartNoAxesCombined, Layers, ChevronDown, RotateCcw } from 'lucide-react'
+import { ArrowRight, BrainCircuit, CalendarCheck2, ChartNoAxesCombined, Layers, ChevronDown, RotateCcw, Sparkles } from 'lucide-react'
 import { Sky } from '../components/Sky'
 import { Companion } from '../components/Companion'
 
@@ -19,17 +19,23 @@ const steps = [
   [CalendarCheck2, 'Smart scheduling', 'Get a personal review plan that changes with every study session.'],
 ]
 
+const paths = [
+  { label: 'Explain a topic', route: '/tutor', reply: 'Tell me what feels confusing. I can break it down and work through an example with you.', action: 'Ask Priya' },
+  { label: 'Quiz me', route: '/topics', reply: 'Choose a topic and difficulty. After the quiz, we can look at the questions you missed.', action: 'Choose a topic' },
+  { label: 'Plan my revision', route: '/planner', reply: 'Your planner uses your study history to suggest what to review next and when.', action: 'Open planner' },
+]
+
 const scenes = [
-  ['01', 'The lesson', 'You learn it', 'today.', 'Meet Priya. She just learned how a stack works in programming. The last item added is the first one out, like plates on a shelf.'],
-  ['02', 'The challenge', 'What stays', 'tomorrow?', 'Priya adds three plates to a stack. First blue, then white, then violet. Which plate comes off first?'],
-  ['03', 'The review', 'Remember it', 'for longer.', 'Recall uses your quiz history to estimate when a topic might fade. A short review at the right time helps you keep it fresh.'],
+  ['01', 'Welcome', 'Hi, I\u2019m Priya.', 'Let\u2019s learn.', 'I\u2019m your AI study assistant at Recall. I can explain a tricky concept, quiz you, or help you decide what to review next.'],
+  ['02', 'Your goal', 'How can', 'I help?', 'Choose what you need from this study session.'],
+  ['03', 'Next step', 'Ready when', 'you are.', 'Sign in to pick up where you left off, or create an account to start your first study session.'],
 ]
 
 function LearningStory() {
   const root = useRef(null)
   const progress = useRef(0)
   const [scene, setScene] = useState(0)
-  const [answer, setAnswer] = useState('')
+  const [choice, setChoice] = useState(null)
   useEffect(() => {
     const el = root.current
     function update() {
@@ -46,7 +52,7 @@ function LearningStory() {
     }
   }, [])
   const go = index => {
-    if (index === 0) setAnswer('')
+    if (index === 0) setChoice(null)
     const el = root.current
     const travel = el.offsetHeight - el.firstElementChild.offsetHeight
     window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + travel*index/2,
@@ -55,7 +61,7 @@ function LearningStory() {
   const [number, title, line, highlight, text] = scenes[scene]
 
   return (
-    <section className="story" ref={root} id="story" aria-label="Priya's learning story">
+    <section className="story" ref={root} id="story" aria-label="Meet Priya, your study assistant">
       <div className="story-screen" data-scene={scene}>
         <Sky />
         <div className="story-grid">
@@ -63,28 +69,33 @@ function LearningStory() {
             <div key={number} className="chapter">
               <p className="chapter-label"><span>{number}</span> {title}</p>
               <h1>{line}<br /><span>{highlight}</span></h1>
-              <p className="abstract">{text}</p>
+              <p className="abstract">{scene === 2 && choice ? choice.reply : text}</p>
             </div>
             {scene === 1 && (
-              <div className="story-quiz">
-                {['Blue', 'White', 'Violet'].map(color => (
-                  <button type="button" key={color} aria-pressed={answer === color} onClick={() => setAnswer(color)}>{color}</button>
+              <div className="study-choices">
+                {paths.map(path => (
+                  <button type="button" key={path.route} aria-pressed={choice === path} onClick={() => setChoice(path)}>{path.label}</button>
                 ))}
-                <p role="status">{answer && (answer === 'Violet' ? 'Correct! Violet went on last, so it comes off first.' : 'Think of the plate on top. Try again.')}</p>
+                <p role="status">{choice?.reply}</p>
               </div>
             )}
             <div className="launch-actions">
-              {scene === 2 ? <Link className="recall-primary" to="/register">Start learning <ArrowRight size={18} /></Link> :
-                <button className="recall-primary" onClick={() => go(scene+1)}>{scene ? 'See the review' : 'Test your memory'} <ArrowRight size={18} /></button>}
-              {scene ? <button className="story-link" onClick={() => go(0)}><RotateCcw size={16} /> Replay</button> :
+              {scene === 2 ? (
+                <Link className="recall-primary" to="/login" state={{ destination: choice?.route }}>
+                  {choice?.action || 'Sign in'} <ArrowRight size={18} />
+                </Link>
+              ) : (
+                <button className="recall-primary" onClick={() => go(scene+1)}>
+                  {scene ? 'Continue' : 'Meet your assistant'} <ArrowRight size={18} />
+                </button>
+              )}
+              {scene ? <button className="story-link" onClick={() => go(0)}><RotateCcw size={16} /> Start over</button> :
                 <Link to="/login">Sign in</Link>}
             </div>
           </div>
           <div className="story-actor">
             <Companion story={progress} />
-            <div className="plate-stack" aria-hidden="true">
-              <i /><i /><i className={answer === 'Violet' || scene === 2 ? 'popped' : ''} />
-            </div>
+            <div className="assistant-id"><Sparkles size={16} /><strong>Priya</strong> AI study assistant</div>
           </div>
         </div>
         <div className="chapters">
@@ -108,7 +119,7 @@ export default function LandingPage() {
       <header className="launch-nav">
         <RecallBrand />
         <nav aria-label="Explore Recall">
-          <a href="#top">Story</a>
+          <a href="#top">Meet Priya</a>
           <a href="#features">Features</a>
           <a href="#memory">Memory lab</a>
         </nav>
