@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Lightbulb, Search } from 'lucide-react'
+import { useState } from 'react'
+import { AlertTriangle, CheckCircle2, Clock, Lightbulb } from 'lucide-react'
 import { LEVEL_ORDER, LEVELS } from '../config/levels'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
@@ -11,21 +10,17 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ErrorState } from '../components/ui/ErrorState'
-import { LevelBadge, MiniLevelChip } from '../components/ui/LevelBadge'
+import { LevelBadge } from '../components/ui/LevelBadge'
 import { PageTransition } from '../components/ui/PageTransition'
 import { PageSkeleton } from '../components/ui/Skeleton'
-import { Tabs } from '../components/ui/Tabs'
 import { Timeline } from '../components/ui/Timeline'
 import { SyllabusAnalyzerCard } from '../components/features/ai/SyllabusAnalyzerCard'
 
 export default function WorkspacePage() {
   const { student } = useAuth()
   const { pushToast } = useToast()
-  const navigate = useNavigate()
   const studentId = student?.id || 'demo-student-01'
 
-  const [subject, setSubject] = useState('All')
-  const [search, setSearch] = useState('')
   const [topicId, setTopicId] = useState('python-fundamentals')
   const [level, setLevel] = useState('beginner')
   const [sessionType, setSessionType] = useState('revision')
@@ -43,16 +38,7 @@ export default function WorkspacePage() {
     return { topics: topicsRes.topics || [], sessions: sessionsRes, dash: dashRes }
   }, [studentId])
 
-  const topics = useMemo(() => data?.topics || [], [data])
-  const subjects = useMemo(() => {
-    const uniq = Array.from(new Set(topics.map((t) => t.subject)))
-    return [{ id: 'All', label: 'All' }, ...uniq.map((s) => ({ id: s, label: s }))]
-  }, [topics])
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return topics.filter((t) => (subject === 'All' || t.subject === subject) && (!q || t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)))
-  }, [topics, subject, search])
+  const topics = data?.topics || []
 
   const handleLog = async (e) => {
     e.preventDefault()
@@ -92,7 +78,7 @@ export default function WorkspacePage() {
           Learning Workspace
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
-          Log study/revision events, inspect behaviour insights, and launch level-aware practice.
+          Log your study time, check your progress, and explore your syllabus.
         </p>
       </header>
 
@@ -170,38 +156,6 @@ export default function WorkspacePage() {
               </div>
             </Card>
           </div>
-
-          <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative w-full sm:max-w-xs">
-                <Search className="pointer-events-none h-4 w-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter workspace topics..." className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-sm text-[var(--text)]" />
-              </div>
-              <Tabs items={subjects} activeId={subject} onChange={setSubject} layoutId="ws-subject-pill" size="sm" />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filtered.map((t) => (
-                <Card key={t.topic_id} hoverable onClick={() => navigate(`/topics/${encodeURIComponent(t.topic_id)}`)} className="p-4 flex flex-col justify-between gap-3">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[var(--text)]">{t.name}</h3>
-                      <Badge tone="neutral">{t.subject}</Badge>
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] mt-1">{t.description}</p>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                    <div className="flex items-center gap-1.5">
-                      {(t.levels || []).map((l) => <MiniLevelChip key={l.level} levelStat={l} />)}
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-cyan)]">
-                      Open <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </section>
 
           <SyllabusAnalyzerCard />
 
