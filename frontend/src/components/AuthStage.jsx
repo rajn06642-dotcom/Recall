@@ -92,11 +92,6 @@ export function AuthStage({ children }) {
         )}
       </header>
       <div ref={stage} className={active ? 'docking playing' : 'docking'}>
-        {active && scene === 'loading' && (
-          <button type="button" className="intro-loading" onClick={() => setPlaying(false)}>
-            Loading Flora... <span>Skip intro</span>
-          </button>
-        )}
         <div className="pilot">
           <Companion compact pose={pose} onSceneStatus={setScene} />
         </div>
