@@ -49,7 +49,7 @@ export default function DashboardPage() {
             {formatTodayHeading()}
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-            Welcome back, {firstName}
+            Welcome back, <span>{firstName}</span>
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             {next ? <>Next review &middot; <strong>{next.topic_name}</strong> &middot; {next.minutes} min</> : 'Choose a topic or log a study session.'}
@@ -62,7 +62,7 @@ export default function DashboardPage() {
           </Button>
           <Button variant="secondary" size="sm" onClick={() => navigate('/tutor')}>
             <Sparkles className="h-4 w-4 text-[var(--accent-violet)]" aria-hidden="true" />
-            Ask Priya
+            Ask Flora
           </Button>
           <Button size="sm" onClick={() => navigate(next ? '/planner' : '/topics')}>
             <BookOpen className="h-4 w-4" aria-hidden="true" />
@@ -84,8 +84,8 @@ export default function DashboardPage() {
 
       {!loading && !error && (!data?.dashboard || (data.dashboard.total_attempts ?? 0) === 0) ? (
         <EmptyState
-          title="No learning history yet"
-          description="Take your first topic quiz or log a study session to unlock your study streak, forgetting-risk predictions, and personalized revision schedule."
+          title="Start your first session"
+          description="Pick a topic for a short quiz. Flora will help you review your answers and plan what to study next."
           actionLabel="Browse topics"
           onAction={() => navigate('/topics')}
         />

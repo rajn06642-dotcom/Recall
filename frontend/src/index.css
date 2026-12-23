@@ -51,9 +51,6 @@
   --glow-violet: rgba(231, 70, 132, 0.08);
   --shadow-soft: 0 2px 10px -2px rgba(41, 42, 35, 0.06);
   --shadow-hover: 0 8px 24px -6px rgba(41, 42, 35, 0.12);
-  --mesh-1: rgba(105, 80, 255, 0.05);
-  --mesh-2: rgba(245, 159, 56, 0.05);
-  --mesh-3: rgba(231, 70, 132, 0.04);
   color-scheme: light;
 }
 
@@ -105,9 +102,6 @@
   --glow-violet: rgba(244, 102, 175, 0.12);
   --shadow-soft: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
   --shadow-hover: 0 18px 40px -14px rgba(0, 0, 0, 0.72);
-  --mesh-1: rgba(147, 122, 255, 0.08);
-  --mesh-2: rgba(243, 176, 82, 0.07);
-  --mesh-3: rgba(244, 102, 175, 0.06);
   color-scheme: dark;
 }
 
@@ -187,71 +181,6 @@ select {
 .glass-card-spotlight:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-hover);
-}
-
-/* Subtle ambient mesh background */
-.neural-mesh {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.mesh-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(90px);
-  will-change: transform, opacity;
-  opacity: 0.75;
-}
-
-.mesh-blob-1 {
-  width: 44vw;
-  height: 44vw;
-  max-width: 560px;
-  max-height: 560px;
-  top: -12%;
-  left: -8%;
-  background: var(--mesh-1);
-  animation: meshDriftA 26s ease-in-out infinite alternate;
-}
-
-.mesh-blob-2 {
-  width: 40vw;
-  height: 40vw;
-  max-width: 520px;
-  max-height: 520px;
-  top: 24%;
-  right: -10%;
-  background: var(--mesh-2);
-  animation: meshDriftB 32s ease-in-out infinite alternate;
-}
-
-.mesh-blob-3 {
-  width: 36vw;
-  height: 36vw;
-  max-width: 460px;
-  max-height: 460px;
-  bottom: -14%;
-  left: 28%;
-  background: var(--mesh-3);
-  animation: meshDriftC 28s ease-in-out infinite alternate;
-}
-
-@keyframes meshDriftA {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(4vw, 6vh, 0) scale(1.08); }
-}
-
-@keyframes meshDriftB {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-5vw, 5vh, 0) scale(0.95); }
-}
-
-@keyframes meshDriftC {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(3vw, -5vh, 0) scale(1.06); }
 }
 
 /* Shimmer skeleton */
@@ -342,7 +271,6 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mesh-blob,
   .risk-high-pulse,
   .flame-pulse,
   .locked-shake,

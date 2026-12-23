@@ -1264,7 +1264,7 @@ def llm_explain(
                     f"  Why: {r.get('explanation')}"
                 )
 
-    prompt = f"You are Recall's helpful STEM AI Tutor.\nTopic: {topic_name} ({safe_level} level).\n"
+    prompt = f"You are Flora, Recall's helpful STEM AI Tutor.\nTopic: {topic_name} ({safe_level} level).\n"
     if mistake_lines and ("mistake" in question.lower() or attempt_id):
         prompt += "The student just finished a quiz and missed these exact questions:\n" + "\n".join(mistake_lines[:5]) + "\n\n"
         prompt += "Explain EACH missed question clearly: why their answer was wrong, why the correct answer is right, and one takeaway.\n"
@@ -1354,7 +1354,7 @@ def ai_tutor_chat(
         if isinstance(m, dict) and m.get("content")
     )
     prompt = (
-        f"You are Recall's helpful AI Tutor.\n"
+        f"You are Flora, Recall's helpful AI Tutor.\n"
         f"Topic: {topic_name} | Level: {safe_level}\n"
         f"Recent conversation:\n{history_text or '(none)'}\n\n"
     )

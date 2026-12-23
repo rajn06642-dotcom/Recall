@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 // Star positions use a fixed seed so the sky stays in place between routes.
-export function Sky() {
+export function Sky({ ambient = false }) {
   const canvas = useRef(null)
   useEffect(() => {
     const layer = canvas.current
@@ -13,7 +13,7 @@ export function Sky() {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
       return seed / 4294967296
     }
-    const stars = Array.from({ length: 880 }, () => ({
+    const stars = Array.from({ length: ambient ? 340 : 880 }, () => ({
       u: random(), v: random(), z: .15 + random() * .85, phase: random() * Math.PI * 2,
     }))
     let width, height, frame, last = 0, visible = false, start
@@ -38,7 +38,7 @@ export function Sky() {
       }
     }
     function animate(now) {
-      if (now - last > 40) { paint(now); last = now }
+      if (now - last > (ambient ? 90 : 40)) { paint(now); last = now }
       frame = requestAnimationFrame(animate)
     }
     function update() {
@@ -68,7 +68,7 @@ export function Sky() {
       document.removeEventListener('visibilitychange', update)
       reduced.removeEventListener('change', update)
     }
-  }, [])
+  }, [ambient])
 
   return (
     <div className="sky" aria-hidden="true">

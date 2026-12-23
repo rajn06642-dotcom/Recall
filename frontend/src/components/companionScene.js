@@ -123,17 +123,20 @@ export async function mountCompanion(canvas, { compact, pose, story }, active) {
     actions[1].weight = think
     actions[2].weight = confident
     actions[3].weight = walk
+    // Use the intro clock for both footfalls and travel, even on slow GPUs.
+    actions[3].paused = true
+    actions[3].time = (pose?.current.time ?? 0) % actions[3].getClip().duration
     mixer.update(dt)
-    actor.rotation.y = pose ? .18 + hold*.58 + walk*.42 : -.28 + .49*think + .22*confident
+    actor.rotation.y = pose ? .18 + hold*.48 + walk*1.29 : -.28 + .49*think + .22*confident
     const hips = get('Hips')
     hips.position.x = 0
     hips.position.z = 0
     actor.updateMatrixWorld(true)
     const look = reduced.matches ? 0 : cursor*.18
-    const turn = new Quaternion().setFromAxisAngle(up, look - actor.rotation.y*.48 + hold*.54)
+    const turn = new Quaternion().setFromAxisAngle(up, look - actor.rotation.y*.48*(1-walk) + hold*.53)
     const parent = head.parent.getWorldQuaternion(new Quaternion())
     head.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent))
-    if (hold > 0) grip(arm, new Vector3(.49-.16*pull,1.27,.12+.11*pull),hold)
+    if (hold > 0) grip(arm, new Vector3(.49-.25*pull,1.27,.12+.19*pull),hold)
     const blink = Math.max(0, 1-Math.abs(elapsed%4.18-2.7)*9)
     for (const side of ['Left','Right']) {
       const shapes = face.morphTargetDictionary
@@ -143,13 +146,14 @@ export async function mountCompanion(canvas, { compact, pose, story }, active) {
       }
     }
     const entry = reduced.matches ? 0 : Math.max(0,1-elapsed/1.65)**3
-    camera.zoom = pose ? 1 : compact ? 1.38 : 1.16 + .26*think - .12*confident - entry*.31
-    camera.position.y = pose ? 1.27 : compact ? 1.41 : 1.36+.095*think-.06*confident-entry*.12
+    const wide = pose?.current.wide ?? 0
+    camera.zoom = pose ? 1.3 / (1.3 + .66 * wide) : compact ? 1.38 : 1.16 + .26*think - .12*confident - entry*.31
+    camera.position.y = pose ? 1.27 - .38 * wide : compact ? 1.41 : 1.36+.095*think-.06*confident-entry*.12
     camera.updateProjectionMatrix()
     rim.intensity = 4 + 2*hold + .4*Math.sin(elapsed)
     dust.rotation.z = elapsed*.04 + progress*.54
     dust.rotation.y = Math.sin(elapsed*.4)*.18
-    dust.material.opacity = .42 + .25*think
+    dust.material.opacity = (.42 + .25*think) * (1-wide)
     renderer.render(scene,camera)
   }
   function loop(now) {

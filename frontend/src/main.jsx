@@ -9,6 +9,7 @@ import App from './App'
 import './index.css'
 import './launch.css'
 import './cinema.css'
+import './study.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

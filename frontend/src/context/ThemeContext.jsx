@@ -5,13 +5,13 @@ import { ThemeContext } from './useTheme'
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    const saved = safeGetStorage('recall-theme', 'light')
-    return saved === 'light' || saved === 'dark' ? saved : 'light'
+    const saved = safeGetStorage('recall-appearance', 'dark')
+    return saved === 'light' || saved === 'dark' ? saved : 'dark'
   })
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
-    safeSetStorage('recall-theme', theme)
+    safeSetStorage('recall-appearance', theme)
   }, [theme])
 
   const toggleTheme = useCallback(() => {

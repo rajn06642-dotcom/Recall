@@ -1,3 +1,4 @@
+import { Sky } from '../Sky'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { Layers, LogOut } from 'lucide-react'
@@ -7,23 +8,13 @@ import { DemoBadge } from './DemoBadge'
 import { Sidebar } from './Sidebar'
 import { MobileTabBar } from './MobileTabBar'
 
-export function NeuralBackground() {
-  return (
-    <div className="neural-mesh" aria-hidden="true">
-      <div className="mesh-blob mesh-blob-1" />
-      <div className="mesh-blob mesh-blob-2" />
-      <div className="mesh-blob mesh-blob-3" />
-    </div>
-  )
-}
-
 export function AppShell({ children }) {
   const [collapsed, setCollapsed] = useState(false)
   const { logout } = useAuth()
 
   return (
-    <div className="relative min-h-screen w-full">
-      <NeuralBackground />
+    <div className="study-shell relative min-h-screen w-full">
+      <Sky ambient />
       <Sidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />
 
       {/* Mobile top bar */}
@@ -55,7 +46,7 @@ export function AppShell({ children }) {
           collapsed ? 'md:ml-[76px]' : 'md:ml-[248px]'
         }`}
       >
-        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-6">
           {children}
         </div>
       </main>

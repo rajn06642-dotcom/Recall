@@ -73,6 +73,16 @@
   position: relative;
   z-index: 3;
 }
+.back-home {
+  display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px;
+  margin: 0 auto 0 28px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  color: #edf0ff; border: 1px solid #c1ccff47; background: #8697ff12;
+}
+.back-home:hover { background: #907fff38; }
+@media(max-width:600px) {
+  .cinema-bar .brand { display: none; }
+  .back-home { margin: 0 auto 0 0; padding: 9px 11px; }
+}
 .cinema-bar button {
   display: flex; align-items: center; gap: 8px;
   color: #d2d6f4; font-size: 13px; font-weight: 600;
@@ -81,13 +91,13 @@
 }
 .cinema-bar button:hover { background: #ffffff14; }
 .docking {
-  --size: min(50vw, 60vh, 540px);
+  --size: min(46vw, 67svh, 565px);
   width: min(92%, 1080px);
   flex: 1;
   margin: 0 auto;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr min(49%, 470px);
+  grid-template-columns: minmax(0,1fr) min(49%, 470px);
   align-items: center;
   padding: 24px 0 68px;
   perspective: 1400px;
@@ -130,7 +140,7 @@
 .access-panel .account-form + .space-y-3 { margin-top: 18px; }
 .access-panel input:focus, .access-panel .password-wrap:focus-within { box-shadow: 0 0 0 3px #8364ff26; }
 .access-panel .password-wrap input:focus { box-shadow: none; }
-/* The wrist shortens its reach by 16 cm while drawing the handle left. */
+/* The wide camera shows 1.96 m. Match the walk clip's 1.45 m stride. */
 .playing {
   --approach: 1;
   --travel: 1;
@@ -139,12 +149,21 @@
   --entry: 0;
   --content: 0;
   --strike: 0;
-  --slide: calc(min(22vw, 330px) * var(--travel));
-  --reach: calc(var(--size) * (.178 - .123 * var(--travel)));
+  --slide: calc(var(--size) * .128 * var(--travel));
 }
+.pilot { pointer-events: none; }
 .playing .pilot {
   opacity: var(--entry);
-  transform: translateX(calc(var(--slide) - 44vw * var(--approach) + (min(4vw,60px) + var(--reach)) * var(--retreat)));
+  transform: translateX(calc((min(4vw,60px) + var(--size) * .332) * var(--retreat) - var(--size) * 1.16 * var(--approach)));
+}
+.playing .pilot canvas {
+  mask-image: linear-gradient(black calc(64% + 36% * var(--retreat)),transparent calc(99% + 36% * var(--retreat)));
+}
+.playing .pilot .illuminated-ring { opacity: calc(1 - var(--retreat)); }
+.playing .pilot::after {
+  position: absolute; content: ''; bottom: 2.2%; left: 26%; width: 48%; height: 5%;
+  background: radial-gradient(ellipse,#030312cc 5%,#5053c999 38%,transparent 70%);
+  z-index: -1; opacity: var(--retreat);
 }
 .playing .access-panel {
   transform: translateX(var(--slide)) scaleX(calc(1 - .93 * var(--closed))) rotateY(calc(-18deg * var(--closed)));
@@ -152,7 +171,7 @@
 }
 .playing .auth-form-wrap { opacity: var(--content); }
 .playing .panel-edge {
-  position: absolute; top: 39%; height: 22%; width: 9px; left: -6px;
+  position: absolute; top: calc(39% - var(--size) * .194); height: 22%; width: 9px; left: -6px;
   border-radius: 20px; background: #b2faff;
   transform-origin: left;
   transform: scaleX(calc(1 / (1 - .93 * var(--closed))));
@@ -182,16 +201,16 @@
   }
   .pilot { justify-self: center; margin: 0; }
   .access-panel { grid-column: 1; grid-row: 2; padding: clamp(18px,5.2vw,30px); border-radius: 24px; }
-  .playing { --slide: calc((39cqw + 44cqw * var(--travel)) * var(--retreat)); }
+  .playing { --slide: calc((57cqw + var(--size) * .205 * var(--travel)) * var(--retreat)); }
   .playing .pilot {
-    transform: translate(calc((var(--slide) - 50cqw - var(--size) * .445 - 48vw * var(--approach)) * var(--retreat)),
-      calc(224px * var(--retreat)));
+    transform: translate(calc((7cqw - var(--size) * .269) * var(--retreat) - 1.86 * var(--size) * var(--approach)),
+      calc((var(--size) * .81 + 110px) * var(--retreat))) scale(calc(1 + .6 * var(--retreat)));
   }
-  .playing .panel-edge { top: 18%; }
+  .playing .panel-edge { top: 60px; height: 100px; }
   .playing .panel-edge::after { width: 55px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .sky *, .launch-hero .companion { animation: none !important; }
+  .sky *,  .pilot .companion { animation: none !important; }
 }
 
 @keyframes rise { from { opacity: 0; translate: 0 14px; } }
@@ -201,7 +220,7 @@
 .launch-nav { position: sticky; top: 0; height: var(--bar); margin-bottom: calc(-1 * var(--bar)); backdrop-filter: blur(20px); background: #07081a70; }
 .launch #features, .launch #memory { scroll-margin-top: var(--bar); }
 .launch .feature-grid, .launch .memory-lab, .story-grid, .chapters {
-  width: min(1200px,88%); margin-inline: auto;
+  width: min(1380px,91%); margin-inline: auto;
 }
 .launch .feature-grid { padding-top: 65px; }
 .story { height: 284svh; min-height: 1780px; }
@@ -223,9 +242,9 @@
 }
 .chapter-label span { color: #96e7ff; display: flex; align-items: center; gap: 14px; }
 .chapter-label span::after { content: ''; width: 44px; height: 1px; background: #85d7ff95; }
-.launch h1 { font-size: clamp(54px,6.3vw,94px); line-height: 1.02; }
-.launch .abstract { color: #d0d3e8; text-shadow: 0 2px 12px #050615; }
-.story-actor { position: relative; width: min(100%,72svh); justify-self: center; }
+.launch h1 { font-size: clamp(56px,6.75vw,104px); line-height: 1.02; }
+.launch .abstract { font-size: clamp(17px,1.38vw,21px); max-width: 520px; color: #d0d3e8; text-shadow: 0 2px 12px #050615; }
+.story-actor { position: relative; width: min(100%,79svh); justify-self: center; }
 .companion { position: relative; width: 100%; aspect-ratio: 1; isolation: isolate; }
 .companion canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .companion canvas {
@@ -286,11 +305,11 @@
   .story-screen { min-height: max(100svh,680px); padding-bottom: 10px; }
   .story-grid { grid-template-columns: 1fr; text-align: center; align-content: center; }
   .story-copy { padding: 16px 0 0; order: 2; }
-  .story-actor { width: min(63vw,31svh,300px); }
+  .story-actor { width: min(69vw,34svh,330px); }
   .story-screen .planet { top: 37%; }
   .story-screen .sky { background: radial-gradient(ellipse at top,#332058,transparent 55%); }
   .chapter-label { justify-content: center; font-size: 10px; }
-  .launch h1 { font-size: clamp(38px,10.5vw,58px); margin: 12px 0; }
+  .launch h1 { font-size: clamp(40px,11.3vw,62px); margin: 12px 0; }
   .launch .abstract { margin: auto; font-size: 15px; line-height: 1.45; }
   .launch-actions .recall-primary, .launch-actions a:not(.recall-primary), .story-link {
     font-size: 14px; padding: 11px 14px; min-height: 46px;

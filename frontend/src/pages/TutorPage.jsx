@@ -4,6 +4,7 @@ import { RefreshCw, Send, Sparkles } from 'lucide-react'
 import { LEVEL_ORDER, LEVELS } from '../config/levels'
 import { useAsync } from '../hooks/useAsync'
 import { api } from '../services/api'
+import { Companion } from '../components/Companion'
 import { InlineQuizCard } from '../components/features/tutor/InlineQuizCard'
 import { AiGeneratedBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -41,7 +42,7 @@ export default function TutorPage() {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Hi! I am **Priya**, your AI study assistant. What are you working on? I can explain a concept, walk through an example, or quiz you.',
+        'Hi! I am **Flora**, your AI study assistant. What are you working on? I can explain a concept, walk through an example, or quiz you.',
       stream: false,
     },
   ])
@@ -121,12 +122,13 @@ export default function TutorPage() {
 
   return (
     <PageTransition className="flex flex-col gap-5 max-w-4xl mx-auto">
-      <header className="space-y-1">
+      <header className="study-banner tutor-banner space-y-1">
+        <Companion compact />
         <div className="flex flex-wrap items-center gap-2">
           <AiGeneratedBadge />
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-          Priya &middot; AI Tutor
+          Flora &middot; AI Tutor
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
           Ask a question or try a short practice quiz.

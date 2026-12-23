@@ -12,7 +12,7 @@ export function StatCardsGrid({ dashboard }) {
       suffix: '%',
       icon: BrainCircuit,
       color: 'var(--accent-cyan)',
-      hint: 'ML estimate across practiced levels',
+      hint: 'Estimated recall',
     },
     {
       label: 'Topics At Risk',
@@ -20,7 +20,7 @@ export function StatCardsGrid({ dashboard }) {
       suffix: '',
       icon: AlertTriangle,
       color: 'var(--danger)',
-      hint: 'High forgetting risk entries',
+      hint: 'Due for extra practice',
     },
     {
       label: 'Quiz Attempts',
@@ -28,7 +28,7 @@ export function StatCardsGrid({ dashboard }) {
       suffix: '',
       icon: CheckCircle2,
       color: 'var(--accent-violet)',
-      hint: 'Recorded assessments',
+      hint: 'Quizzes completed',
     },
     {
       label: 'Average Accuracy',
@@ -44,7 +44,7 @@ export function StatCardsGrid({ dashboard }) {
       suffix: 'd',
       icon: Flame,
       color: 'var(--warning)',
-      hint: 'Target: 7-day rhythm',
+      hint: 'Weekly goal of 7 days',
     },
   ]
 
@@ -54,7 +54,7 @@ export function StatCardsGrid({ dashboard }) {
       initial="hidden"
       animate="visible"
       aria-label="Key learning metrics"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+      className="study-stats grid gap-4"
     >
       {stats.map((stat) => {
         const Icon = stat.icon

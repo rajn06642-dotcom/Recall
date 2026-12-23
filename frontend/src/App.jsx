@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { useAuth } from './context/useAuth'
+import { Sky } from './components/Sky'
 import { AppShell } from './components/layout/AppShell'
 import { RouteProgressBar } from './components/layout/RouteProgressBar'
 import { PageSkeleton } from './components/ui/Skeleton'
@@ -46,7 +47,8 @@ function FocusProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth()
   if (!isAuthenticated) return <Navigate to="/login" replace />
   return (
-    <main className="relative z-10 min-h-screen px-4 sm:px-6 lg:px-8 py-6">
+    <main className="study-shell relative min-h-screen px-4 sm:px-6 lg:px-8 py-6">
+      <Sky ambient />
       {children}
     </main>
   )
@@ -77,6 +79,9 @@ function SuspenseFallback() {
 
 export default function App() {
   const location = useLocation()
+  useLayoutEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0)
+  }, [location.pathname, location.hash])
 
   return (
     <Suspense fallback={<SuspenseFallback />}>
