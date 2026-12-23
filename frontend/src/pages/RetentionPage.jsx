@@ -1,25 +1,47 @@
 import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Info, Play, Sparkles } from 'lucide-react'
+import { formatDueLabel } from '../utils/format'
+import { CalendarDays, Play, Sparkles, Brain, BookOpen } from 'lucide-react'
 import { LEVEL_ORDER, LEVELS } from '../config/levels'
 import { useAuth } from '../context/useAuth'
 import { useAsync } from '../hooks/useAsync'
 import { api } from '../services/api'
-import { FeatureImportanceBars } from '../components/charts/FeatureImportanceBars'
-import { ForgettingCurveChart } from '../components/charts/ForgettingCurveChart'
-import { ForgettingSimulatorCard } from '../components/charts/ForgettingSimulatorCard'
-import { Badge, RiskBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Gauge } from '../components/ui/Gauge'
-import { LevelBadge } from '../components/ui/LevelBadge'
 import { PageTransition } from '../components/ui/PageTransition'
 import { SkeletonCard } from '../components/ui/Skeleton'
-import { SourceBadge } from '../components/ui/SourceBadge'
 import { Tabs } from '../components/ui/Tabs'
 
 const LEVEL_TABS = LEVEL_ORDER.map((id) => ({ id, label: LEVELS[id].label }))
+
+const periods = { 0: 'Today', 1: 'Tomorrow', 3: 'In 3 days', 7: 'In a week' }
+
+function MemoryBars({ points }) {
+  return (
+    <figure className="space-y-5">
+      <figcaption>
+        <h2 className="text-lg font-semibold">What if I skip practice?</h2>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
+          Longer bars mean a better chance of remembering an answer.
+        </p>
+      </figcaption>
+      <ul className="space-y-5">
+        {points.map(({ days_ahead: day, recall }) => (
+          <li key={day} className="grid grid-cols-[5rem_1fr_3rem] items-center gap-2 text-sm">
+            <span className={day === 0 ? 'font-semibold' : 'text-[var(--text-muted)]'}>{periods[day]}</span>
+            <div aria-hidden="true" className="h-4 overflow-hidden rounded-full bg-[var(--border)]">
+              <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400"
+                style={{ width: recall + '%', opacity: day === 0 ? 1 : 0.75 }} />
+            </div>
+            <strong className="text-right tabular-nums">{recall}%</strong>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  )
+}
 
 export default function RetentionPage() {
   const { student } = useAuth()
@@ -38,11 +60,6 @@ export default function RetentionPage() {
     [studentId, selectedTopicId, selectedLevel]
   )
 
-  const tabItems = useMemo(
-    () => topics.map((t) => ({ id: t.topic_id, label: t.name })),
-    [topics]
-  )
-
   const selectedTopic = topics.find((t) => t.topic_id === selectedTopicId)
   const prediction = predictionState.data
 
@@ -50,194 +67,100 @@ export default function RetentionPage() {
     setSearchParams({ topic: topicId, level }, { replace: true })
   }
 
+  const studied = prediction?.review_count > 0
+  const locked = prediction?.unlocked === false
+  const recall = studied ? prediction.retention_estimate : 0
+  const due = formatDueLabel(prediction?.next_review_at)
+  const reviewNow = due === 'Due today' || due.endsWith('overdue')
+  const encoded = encodeURIComponent(selectedTopicId)
+  const action = locked ? 'See how to unlock' : studied ? 'Practise now' : 'Take a first quiz'
+  const advice = locked
+    ? 'Open the topic to see which level to finish first.'
+    : !studied
+      ? 'Take a quiz or log a study session in Workspace to see your first estimate.'
+      : reviewNow
+        ? 'Try one question without looking at your notes. Then check your answer.'
+        : 'Try a short quiz then to help the lesson stick.'
+  const loading = predictionState.loading || topicsState.loading
+
   return (
-    <PageTransition className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <PageTransition className="max-w-5xl mx-auto space-y-5 text-[var(--text)]">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Badge tone="cyan" className="mb-2">
-            ML analytic view
-          </Badge>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-            Retention Analysis
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Compare heuristic forgetting curves against the ML risk estimate per topic and level.
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">What do I remember?</h1>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">Pick a topic and level to see when to practise again.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              navigate(`/tutor?topic=${encodeURIComponent(selectedTopicId)}&level=${selectedLevel}`)
-            }
-          >
-            <Sparkles className="h-4 w-4 text-[var(--accent-violet)]" aria-hidden="true" />
-            Ask AI Tutor
-          </Button>
-          <Button
-            size="sm"
-            onClick={() =>
-              navigate(`/quiz/${encodeURIComponent(selectedTopicId)}?level=${selectedLevel}`)
-            }
-          >
-            <Play className="h-4 w-4" aria-hidden="true" />
-            Take {LEVELS[selectedLevel].label} quiz
-          </Button>
-        </div>
+        <Button size="sm" variant="secondary" onClick={() => navigate('/tutor?topic=' + encoded + '&level=' + selectedLevel)}>
+          <Sparkles size={16} aria-hidden="true" /> Ask Flora
+        </Button>
       </header>
-
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {tabItems.length > 0 ? (
-          <div className="overflow-x-auto pb-1">
-            <Tabs
-              items={tabItems}
-              activeId={selectedTopicId}
-              onChange={(id) => setSelection(id, selectedLevel)}
-              layoutId="retention-topic-tabs"
-              size="sm"
-            />
-          </div>
-        ) : null}
-
-        <Tabs
-          items={LEVEL_TABS}
-          activeId={selectedLevel}
-          onChange={(lvl) => setSelection(selectedTopicId, lvl)}
-          layoutId="retention-level-tabs"
-          size="sm"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <select aria-label="Topic" className="h-11 min-w-0 w-full sm:w-auto sm:flex-1 rounded-xl border border-[var(--border)] px-3 text-sm bg-[var(--surface-solid)]"
+          value={selectedTopicId} onChange={e => setSelection(e.target.value, selectedLevel)}>
+          {topics.map(t => <option key={t.topic_id} value={t.topic_id}>{t.name}</option>)}
+        </select>
+        <Tabs items={LEVEL_TABS} activeId={selectedLevel} onChange={lvl => setSelection(selectedTopicId, lvl)}
+          layoutId="retention-level-tabs" size="sm" />
       </div>
 
-      {predictionState.loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <SkeletonCard rows={7} className="lg:col-span-2" />
-          <SkeletonCard rows={7} />
-        </div>
-      ) : null}
-
-      {!predictionState.loading && predictionState.error ? (
-        <ErrorState
-          title="Could not load retention prediction"
-          message={predictionState.error}
-          onRetry={predictionState.retry}
-        />
-      ) : null}
-
-      {!predictionState.loading && !predictionState.error && prediction ? (
+      {loading ? <SkeletonCard rows={6} /> : topicsState.error || predictionState.error ? (
+        <ErrorState title="We couldn't load your progress" message={topicsState.error || predictionState.error}
+          onRetry={topicsState.error ? topicsState.retry : predictionState.retry} />
+      ) : prediction && (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card tone="analytic" className="lg:col-span-2 p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-semibold text-[var(--text)]">
-                      {selectedTopic?.name || 'Selected topic'}
-                    </h2>
-                    <LevelBadge level={selectedLevel} />
+          <Card tone="ai" spotlight={false} className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <CalendarDays className="mt-1 shrink-0 text-[var(--accent-cyan)]" aria-hidden="true" />
+              <div>
+                <p className="text-sm text-[var(--text-muted)]">{selectedTopic?.name} &middot; {LEVELS[selectedLevel].label}</p>
+                <h2 className="my-1 text-xl font-bold">
+                  {locked ? 'This level is locked' : !studied ? 'Start here' : reviewNow ? 'Review today' : due === 'Tomorrow' ? 'Review tomorrow' : 'Review on ' + due}
+                </h2>
+                <p className="text-sm leading-relaxed text-[var(--text-muted)]">{advice}</p>
+              </div>
+            </div>
+            <Button size="sm" onClick={() => navigate((locked ? '/topics/' : '/quiz/') + encoded + '?level=' + selectedLevel)}>
+              <Play size={15} aria-hidden="true" /> {action}
+            </Button>
+          </Card>
+          <div className="grid gap-5 lg:grid-cols-[1.8fr_1fr]">
+            <Card spotlight={false} className="p-5 sm:p-6 space-y-6">
+              {studied ? (
+                <>
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--accent-cyan)]">Chance of remembering today</p>
+                    <p className="mt-2 text-4xl font-bold tabular-nums">{recall}%</p>
                   </div>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    {prediction.evidence_quality === 'insufficient'
-                      ? 'Complete your first review to personalize this estimate.'
-                      : 'Estimated recall over 30 days after your last review.'}
+                  <MemoryBars points={prediction.forecast || []} />
+                  <p className="text-xs text-[var(--text-muted)]">These numbers are estimates. Your quiz score may be different.</p>
+                </>
+              ) : (
+                <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
+                  <Brain size={44} className="text-[var(--accent-violet)]" aria-hidden="true" />
+                  <h2 className="text-lg font-semibold">No practice yet</h2>
+                  <p className="max-w-sm text-sm leading-relaxed text-[var(--text-muted)]">
+                    After you practise, this chart will show how much you might remember over the next week.
                   </p>
+                  {!locked && <Button variant="secondary" size="sm" onClick={() => navigate('/workspace')}>Log study time</Button>}
                 </div>
-                <RiskBadge risk={prediction.risk} />
-              </div>
-              <ForgettingCurveChart
-                curve={prediction.curve || []}
-                todayDay={prediction.today_day ?? 0}
-                nextReviewDay={prediction.next_review_day}
-                targetPct={70}
-              />
+              )}
             </Card>
-
-            <Card tone="analytic" className="p-5 sm:p-6 flex flex-col justify-between gap-6">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-[var(--text)]">Risk gauge</h2>
-                <Badge tone="neutral">Est. today</Badge>
-              </div>
-              <Gauge
-                probability={prediction.probability}
-                risk={prediction.risk}
-                label="Predicted probability of forgetting"
-              />
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3.5 text-center space-y-1">
-                <p className="text-xs text-[var(--text-muted)]">Current retention estimate</p>
-                <p className="text-xl font-bold tabular-nums text-[var(--accent-cyan)]">
-                  {prediction.retention_estimate}%
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[10px] text-[var(--text-muted)]">
-                  {prediction.risk_source ? <SourceBadge source={prediction.risk_source} /> : null}
-                  {prediction.evidence_quality ? <Badge tone="neutral">Evidence: {prediction.evidence_quality}</Badge> : null}
-                  {prediction.stability_days ? <Badge tone="neutral">S = {prediction.stability_days}d</Badge> : null}
-                  {prediction.next_review_at ? <Badge tone="cyan">Next: {prediction.next_review_at}</Badge> : null}
-                </div>
-                {prediction.ml_weight != null ? (
-                  <p className="text-[11px] text-[var(--text-muted)] pt-1">
-                    Blend weights: {Math.round((prediction.formula_weight ?? 1) * 100)}% formula / {Math.round((prediction.ml_weight ?? 0) * 100)}% ML
-                  </p>
-                ) : null}
-              </div>
+            <Card spotlight={false} className="flex flex-col items-center justify-center gap-4 p-5 text-center">
+              <h2 className="text-lg font-semibold">Chance of forgetting</h2>
+              <Gauge probability={studied ? (100 - recall) / 100 : 0} risk={studied ? prediction.risk : 'low'}
+                label={studied ? 'Estimated risk today' : 'Waiting for your first practice'} />
+              <p className="max-w-xs text-sm leading-relaxed text-[var(--text-muted)]">
+                {!studied ? 'The dial starts at zero. We need a little practice to estimate your risk.'
+                  : prediction.today_day === 0 ? 'You practised today. Trying again on another day helps it stick.'
+                    : 'You last practised ' + (prediction.today_day === 1 ? 'yesterday' : prediction.today_day + ' days ago') + '. The longer you wait, the easier it is to forget.'}
+              </p>
             </Card>
           </div>
-
-          <Card tone="analytic" className="p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-[var(--text)]">Why is this risky?</h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Evidence from your learning history for {LEVELS[selectedLevel].label} level
-                </p>
-              </div>
-              <SourceBadge source={prediction.risk_source} />
-            </div>
-            {prediction.explanation_factors?.length ? (
-              <ul className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3.5 text-xs text-[var(--text)]">
-                {prediction.explanation_factors.map((reason) => (
-                  <li key={reason} className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent-cyan)] shrink-0" />
-                    <span>{reason}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {prediction.ml_weight > 0 && prediction.feature_importance?.length > 0 && (
-              <FeatureImportanceBars features={prediction.feature_importance} />
-            )}
-          </Card>
-
-          <Card spotlight={false} className="p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-[var(--text)]">How spaced repetition sets your next review date</h2>
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              {prediction.evidence_quality === 'insufficient'
-                ? 'The initial 50% estimate is a starting point until you review this topic.'
-                : <>The formula starts at your estimated recall after review and decays with a stability of{' '}
-                    <strong>{prediction.stability_days} days</strong>. The review is due when predicted recall
-                    reaches 70% or lower.</>}
-              {prediction.next_review_at && <> Review date <strong>{prediction.next_review_at}</strong>.</>}
-            </p>
-          </Card>
-
-          <ForgettingSimulatorCard initialStability={prediction.stability_days ?? 6} />
-
-          <Card spotlight={false} className="p-5 border border-[var(--warning)]/25 bg-[var(--warning-soft)]/50">
-            <div className="flex items-start gap-3">
-              <Info className="h-5 w-5 text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-1 text-xs sm:text-sm">
-                <p className="font-semibold text-[var(--text)]">Data source &amp; model honesty note</p>
-                <p className="text-[var(--text-muted)]">
-                  <strong className="text-[var(--text)]">Source:</strong>{' '}
-                  {prediction.data_source}
-                </p>
-                <p className="text-[var(--text-muted)]">
-                  Model trained on synthetic and public educational data. Not validated on real students.
-                </p>
-              </div>
-            </div>
-          </Card>
+          <Button variant="secondary" size="sm" onClick={() => navigate('/planner')}>
+            <BookOpen size={16} aria-hidden="true" /> Open Revision Planner
+          </Button>
         </>
-      ) : null}
+      )}
     </PageTransition>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Download, Flag, Shield, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Download, Flag, CircleHelp, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
 import { api } from '../services/api'
@@ -10,7 +10,7 @@ import { Card } from '../components/ui/Card'
 import { Modal } from '../components/ui/Modal'
 import { PageTransition } from '../components/ui/PageTransition'
 
-export default function PrivacyPage() {
+export default function HelpPage() {
   const { student, logout } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
@@ -56,41 +56,49 @@ export default function PrivacyPage() {
   const handleFeedback = async (e) => {
     e.preventDefault()
     if (!comment.trim()) return
-    await api.submitFeedback({
-      item_type: 'tutor',
-      item_id: 'privacy-page',
-      rating: 'flag',
-      flag_reason: 'User transparency report',
-      comment: comment.trim(),
-    })
-    setComment('')
-    pushToast({ title: 'Feedback submitted', description: 'Thank you for flagging.', variant: 'success' })
+    setBusy(true)
+    try {
+      await api.submitFeedback({
+        item_type: 'tutor',
+        item_id: 'help-page',
+        rating: 'flag',
+        flag_reason: 'User transparency report',
+        comment: comment.trim(),
+      })
+      setComment('')
+      pushToast({ title: 'Feedback submitted', description: 'Thank you for flagging.', variant: 'success' })
+    } catch (err) {
+      pushToast({ title: 'Could not send feedback', description: err.message, variant: 'error' })
+    } finally {
+      setBusy(false)
+    }
   }
 
 
   return (
     <PageTransition className="max-w-4xl mx-auto space-y-6">
-      <header className="space-y-1">
-        <Badge tone="cyan" icon={Shield}>Responsible AI &amp; Transparency</Badge>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-          Privacy &amp; Controls
-        </h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          How Recall handles data, labels AI outputs, and lets you export or delete your records.
-        </p>
+      <header className="space-y-2">
+        <Badge tone="cyan" icon={CircleHelp}>Help</Badge>
+        <h1 className="text-3xl font-bold text-[var(--text)]">How can we help?</h1>
+        <p className="text-sm text-[var(--text-muted)]">Pick a question to see what to do next.</p>
       </header>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="p-5 space-y-2.5">
-          <h2 className="text-base font-semibold text-[var(--text)]">Data minimisation &amp; AI safety</h2>
-          <ul className="list-disc pl-4 text-xs sm:text-sm text-[var(--text-muted)] space-y-1.5">
-            <li>Only learning events (attempts, durations, hints) are stored; no PII is sent in LLM prompts.</li>
-            <li>All LLM content is clearly labelled <strong>AI generated</strong>.</li>
-            <li>Risk scores are produced by the ML/heuristic engine — never by the LLM.</li>
-            <li>Quiz answer keys stay server-side until submission.</li>
-          </ul>
-        </Card>
-
+      <Card className="px-5 divide-y divide-[var(--border)]">
+        {[
+          ['Where do I start?', 'Pick a topic and try a Beginner quiz. Check your answers afterwards to see what to practise.', '/topics', 'Choose a topic'],
+          ['What does retention mean?', 'It means how well you remember what you studied. Longer bars mean you may remember more. Your first quiz or study session starts your estimate.', '/retention', 'Check my memory'],
+          ['When should I review?', 'Open your schedule and start with the first task. For extra examples, open Practice ideas from Flora in the same planner.', '/planner', 'Open Revision Planner'],
+          ['How do I upload my syllabus?', 'In Workspace, choose Upload document. Use a PDF with selectable text, DOCX, TXT or Markdown. Check the preview and remove personal details before sending the text for analysis.', '/workspace', 'Open Workspace'],
+          ['Can Flora explain a mistake?', 'Open your quiz result and ask Flora about your mistakes. You can also ask for a simpler example. AI can make mistakes, so check important answers with your teacher or notes.', '/history', 'Find my quiz'],
+        ].map(([question, answer, to, action]) => (
+          <details key={to} className="py-4">
+            <summary className="cursor-pointer font-semibold text-[var(--text)]">{question}</summary>
+            <p className="my-3 text-sm leading-relaxed text-[var(--text-muted)]">{answer}</p>
+            <Link className="text-sm font-semibold text-[var(--accent-cyan)] underline" to={to}>{action}</Link>
+          </details>
+        ))}
+      </Card>
+      <details className="rounded-2xl border border-[var(--border)] p-4">
+        <summary className="cursor-pointer font-semibold text-[var(--text)]">How do I export or delete my records?</summary>
         <Card className="p-5 space-y-4">
           <h2 className="text-base font-semibold text-[var(--text)]">Your data controls</h2>
           <p className="text-xs text-[var(--text-muted)]">
@@ -107,21 +115,21 @@ export default function PrivacyPage() {
             </Button>
           </div>
         </Card>
-      </div>
+      </details>
 
       <Card className="p-5 space-y-3">
-        <h2 className="text-base font-semibold text-[var(--text)]">Flag an AI output or concern</h2>
+        <h2 className="text-base font-semibold text-[var(--text)]">Report a problem</h2>
         <form onSubmit={handleFeedback} className="flex flex-col sm:flex-row gap-2.5">
           <input
             type="text"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Describe any inaccurate explanation, quiz item, or privacy concern..."
+            aria-label="Describe a problem" placeholder="What went wrong?"
             className="flex-1 h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm text-[var(--text)]"
           />
-          <Button type="submit" variant="secondary" size="md" disabled={!comment.trim()}>
+          <Button type="submit" variant="secondary" size="md" disabled={busy || !comment.trim()}>
             <Flag className="h-4 w-4 text-[var(--warning)]" aria-hidden="true" />
-            Submit flag
+            Send feedback
           </Button>
         </form>
       </Card>

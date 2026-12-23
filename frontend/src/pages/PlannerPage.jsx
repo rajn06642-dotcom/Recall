@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { TopicSuggestions } from '../components/features/planner/TopicSuggestions'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarDays, CheckCircle2, Flame, List, Play, Check, RefreshCw } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
@@ -25,9 +26,9 @@ const VIEW_TABS = [
 
 const LEVEL_FILTER_TABS = [
   { id: 'all', label: 'All' },
-  { id: 'beginner', label: 'B' },
-  { id: 'intermediate', label: 'I' },
-  { id: 'hard', label: 'H' },
+  { id: 'beginner', label: 'Beginner' },
+  { id: 'intermediate', label: 'Intermediate' },
+  { id: 'hard', label: 'Hard' },
 ]
 
 const RISK_FILTER_TABS = [
@@ -41,6 +42,8 @@ export default function PlannerPage() {
   const { student } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const [showTips, setShowTips] = useState(params.has('tips'))
   const studentId = student?.id || 'demo-student-01'
 
   const [view, setView] = useState('list')
@@ -119,7 +122,7 @@ export default function PlannerPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <header className="flex flex-col gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
@@ -127,7 +130,7 @@ export default function PlannerPage() {
             </h1>
           </div>
           <p className="text-sm text-[var(--text-muted)]">
-            Spaced-repetition queue ordered by forgetting risk and due date.
+            See what to review next. Set your study time and mark each task done as you go.
           </p>
         </div>
 
@@ -160,7 +163,7 @@ export default function PlannerPage() {
             size="sm"
           />
           <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-2.5 py-1 text-xs text-[var(--text-muted)]">
-            <span>Daily min</span>
+            <span>Minutes a day</span>
             <input
               type="number"
               min={15}
@@ -173,7 +176,7 @@ export default function PlannerPage() {
             />
           </label>
           <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-2.5 py-1 text-xs text-[var(--text-muted)]">
-            <span>Exam</span>
+            <span>Exam date</span>
             <input
               type="date"
               value={examDate}
@@ -183,7 +186,7 @@ export default function PlannerPage() {
             />
           </label>
           <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-2.5 py-1 text-xs text-[var(--text-muted)]">
-            <span>Target</span>
+            <span>Memory goal</span>
             <select
               value={targetRecall}
               onChange={(e) => setTargetRecall(Number(e.target.value))}
@@ -209,6 +212,15 @@ export default function PlannerPage() {
           />
         </div>
       </header>
+
+      <Card tone="ai" spotlight={false} className="p-5">
+        <button type="button" aria-expanded={showTips} onClick={() => setShowTips(!showTips)}
+          className="flex w-full items-center justify-between gap-3 text-left text-sm font-semibold text-[var(--text)]">
+          <span>Practice ideas from Flora</span>
+          <span className="text-[var(--accent-cyan)]">{showTips ? 'Hide' : 'Show'}</span>
+        </button>
+        {showTips && <TopicSuggestions />}
+      </Card>
 
       {loading ? (
         <div className="space-y-3">

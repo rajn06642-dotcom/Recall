@@ -146,11 +146,7 @@ export default function RegisterPage() {
           />
           <span>
             I consent to storing my quiz attempts and study durations for retention estimates
-            (export or delete anytime on{' '}
-            <Link to="/privacy" className="text-[var(--moss)] underline">
-              Privacy &amp; Data
-            </Link>
-            ).
+            (you can export or delete your records in Help after signing in).
           </span>
         </label>
 

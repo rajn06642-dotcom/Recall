@@ -156,17 +156,13 @@ export default function DashboardPage() {
 
           <Card tone="ai" spotlight={false} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge tone="violet">AI generated</Badge>
-                <span className="text-xs text-[var(--text-muted)]">Latest revision plan</span>
-              </div>
               <p className="text-sm font-medium text-[var(--text)]">
-                Need a focused day-by-day study plan? Generate a validated recommendation based on your current forgetting risk.
+                Choose a topic and get step-by-step practice ideas from Flora.
               </p>
             </div>
-            <Button variant="ai" size="sm" onClick={() => navigate('/recommendations')} className="shrink-0">
+            <Button variant="ai" size="sm" onClick={() => navigate('/planner?tips=1')} className="shrink-0">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Open AI Plans
+              Open Revision Planner
             </Button>
           </Card>
         </>

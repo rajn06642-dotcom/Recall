@@ -50,7 +50,7 @@ export function MobileTabBar() {
                 aria-hidden="true"
               />
               <span style={{ color: active ? 'var(--text)' : 'var(--text-muted)' }}>
-                {item.label === 'Dashboard' ? 'Home' : item.label === 'AI Tutor' ? 'Tutor' : item.label}
+                {item.label === 'Dashboard' ? 'Home' : item.label === 'AI Tutor' ? 'Tutor' : item.to === '/planner' ? 'Planner' : item.label}
               </span>
             </NavLink>
           )

@@ -816,7 +816,10 @@ def get_prediction(
     diff = int(LEVEL_META[safe_level]["difficulty"])
     events = st["events"]
 
-    days_list = [float(day) for day in range(0, 31)]
+    # Keep the original 30-day curve and include a short forecast even for overdue reviews.
+    elapsed = st["days_since_revision"] or 0
+    forecast_days = [elapsed + offset for offset in (0, 1, 3, 7)]
+    days_list = sorted(set(range(min(90, max(30, elapsed)) + 1)).union(forecast_days))
     memory = replay_adaptive_memory(diff, events)
     formula_list, blended_list = ml_service.predict_memory_curve(diff, events, memory, days_list)
     curve = [
@@ -827,6 +830,9 @@ def get_prediction(
         }
         for d, h_ret, (_, m_ret, _) in zip(days_list, formula_list, blended_list)
     ]
+
+    forecast = [{"days_ahead": point["day"] - elapsed, "recall": point["model"]}
+                for point in curve if point["day"] in forecast_days] if events else []
 
     metrics = ml_service.get_metrics()
     raw_fi = metrics.get("feature_importance") or []
@@ -859,7 +865,10 @@ def get_prediction(
         "today_day": st["days_since_revision"] or 0,
         "next_review_day": (date.fromisoformat(st["next_review_at"]) - memory.last_review_date).days
         if memory.last_review_date else None,
-        "curve": curve,
+        "curve": curve[:31],
+        "review_count": len(events),
+        "forecast": forecast,
+        "unlocked": st["unlocked"],
         "feature_importance": feat_imp,
         "data_source": "Trained on synthetic learner histories only (not validated on real students).",
     }

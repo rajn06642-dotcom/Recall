@@ -19,10 +19,8 @@ const RetentionPage = lazy(() => import('./pages/RetentionPage'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage'))
 const PlannerPage = lazy(() => import('./pages/PlannerPage'))
 const TutorPage = lazy(() => import('./pages/TutorPage'))
-const EvaluationPage = lazy(() => import('./pages/EvaluationPage'))
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
+const HelpPage = lazy(() => import('./pages/HelpPage'))
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage'))
-const RecommendationsPage = lazy(() => import('./pages/RecommendationsPage'))
 const PerformancePage = lazy(() => import('./pages/PerformancePage'))
 const DemoControlsPage = lazy(() => import('./pages/DemoControlsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -156,19 +154,13 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/evaluation" element={<Navigate to="/help" replace />} />
+          <Route path="/privacy" element={<Navigate to="/help" replace />} />
           <Route
-            path="/evaluation"
+            path="/help"
             element={
               <ProtectedRoute>
-                <EvaluationPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/privacy"
-            element={
-              <ProtectedRoute>
-                <PrivacyPage />
+                <HelpPage />
               </ProtectedRoute>
             }
           />
@@ -180,14 +172,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/recommendations"
-            element={
-              <ProtectedRoute>
-                <RecommendationsPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/recommendations" element={<Navigate to="/planner?tips=1" replace />} />
           <Route
             path="/performance"
             element={

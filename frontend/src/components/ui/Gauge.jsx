@@ -1,7 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { getRiskMeta } from '../../utils/risk'
 
-export function Gauge({ probability = 0.5, risk = 'medium', label = 'Forgetting risk' }) {
+export function Gauge({ probability = 0, risk = 'medium', label = 'Forgetting risk' }) {
   const prefersReduced = useReducedMotion()
   const clamped = Math.max(0, Math.min(1, Number(probability) || 0))
   const angle = -90 + clamped * 180
@@ -55,9 +55,9 @@ export function Gauge({ probability = 0.5, risk = 'medium', label = 'Forgetting 
           </g>
         </svg>
         <div className="flex justify-between px-3 -mt-1 text-[11px] text-[var(--text-muted)]">
-          <span>Low</span>
-          <span>Medium</span>
-          <span>High</span>
+          <span>0%</span>
+          <span>50%</span>
+          <span>100%</span>
         </div>
       </div>
       <div className="mt-3 text-center">

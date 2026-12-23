@@ -1,21 +1,20 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Flag, Play, Sparkles } from 'lucide-react'
-import { LEVEL_ORDER, LEVELS } from '../config/levels'
-import { useAuth } from '../context/useAuth'
-import { useToast } from '../context/useToast'
-import { useAsync } from '../hooks/useAsync'
-import { api } from '../services/api'
-import { formatShortDate } from '../utils/format'
-import { Badge, RiskBadge } from '../components/ui/Badge'
-import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
-import { LevelBadge } from '../components/ui/LevelBadge'
-import { PageTransition } from '../components/ui/PageTransition'
-import { SourceBadge } from '../components/ui/SourceBadge'
-import { Timeline } from '../components/ui/Timeline'
+import { LEVEL_ORDER, LEVELS } from '../../../config/levels'
+import { useAuth } from '../../../context/useAuth'
+import { useToast } from '../../../context/useToast'
+import { useAsync } from '../../../hooks/useAsync'
+import { api } from '../../../services/api'
+import { formatShortDate } from '../../../utils/format'
+import { Badge, RiskBadge } from '../../ui/Badge'
+import { Button } from '../../ui/Button'
+import { Card } from '../../ui/Card'
+import { LevelBadge } from '../../ui/LevelBadge'
+import { SourceBadge } from '../../ui/SourceBadge'
+import { Timeline } from '../../ui/Timeline'
 
-export default function RecommendationsPage() {
+export function TopicSuggestions() {
   const { student } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
@@ -44,13 +43,17 @@ export default function RecommendationsPage() {
   }
 
   const handleReport = async (itemId) => {
-    await api.submitFeedback({
-      item_type: 'recommendation',
-      item_id: itemId || `${topicId}-${level}`,
-      rating: 'flag',
-      flag_reason: 'User flagged AI recommendation',
-    })
-    pushToast({ title: 'Issue reported', description: 'Logged for Responsible AI review.', variant: 'info' })
+    try {
+      await api.submitFeedback({
+        item_type: 'recommendation',
+        item_id: itemId || `${topicId}-${level}`,
+        rating: 'flag',
+        flag_reason: 'User flagged AI recommendation',
+      })
+      pushToast({ title: 'Issue reported', description: 'Logged for Responsible AI review.', variant: 'info' })
+    } catch (err) {
+      pushToast({ title: 'Could not send feedback', description: err.message, variant: 'error' })
+    }
   }
 
   const history = historyState.data?.recommendations || []
@@ -63,36 +66,24 @@ export default function RecommendationsPage() {
   }))
 
   return (
-    <PageTransition className="space-y-6 max-w-4xl mx-auto">
-      <header className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <SourceBadge source="ai" />
-          <Badge tone="cyan">Objective 3 · Personalized revision</Badge>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-          AI Recommendations
-        </h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          Validated structured revision plans. Risk and priority are fixed by the ML/decision engine — never altered by the LLM.
-        </p>
-      </header>
-
-      <Card tone="ai" spotlight={false} className="p-5 flex flex-col sm:flex-row sm:items-end gap-3">
-        <div className="flex-1">
+    <div className="space-y-4 pt-4">
+      <p className="text-sm text-[var(--text-muted)]">Choose a topic for extra practice. These ideas won&apos;t change your schedule.</p>
+      <Card tone="ai" spotlight={false} className="p-5 flex flex-col xl:flex-row xl:items-end gap-3">
+        <div className="min-w-0 flex-1">
           <label htmlFor="rec-topic" className="block text-xs text-[var(--text-muted)] mb-1">Topic</label>
-          <select id="rec-topic" value={topicId} onChange={(e) => setTopicId(e.target.value)} className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text)]">
+          <select id="rec-topic" value={topicId} disabled={generating} onChange={(e) => { setTopicId(e.target.value); setCurrent(null) }} className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text)]">
             {topics.length ? topics.map((t) => <option key={t.topic_id} value={t.topic_id}>{t.name}</option>) : <option value={topicId}>Python Fundamentals</option>}
           </select>
         </div>
         <div className="sm:w-44">
           <label htmlFor="rec-level" className="block text-xs text-[var(--text-muted)] mb-1">Level</label>
-          <select id="rec-level" value={level} onChange={(e) => setLevel(e.target.value)} className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text)]">
+          <select id="rec-level" value={level} disabled={generating} onChange={(e) => { setLevel(e.target.value); setCurrent(null) }} className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text)]">
             {LEVEL_ORDER.map((lvl) => <option key={lvl} value={lvl}>{LEVELS[lvl].label}</option>)}
           </select>
         </div>
         <Button variant="ai" loading={generating} onClick={handleGenerate} className="h-10">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          Generate recommendation
+          Get practice ideas
         </Button>
       </Card>
 
@@ -103,10 +94,10 @@ export default function RecommendationsPage() {
               <h2 className="text-lg font-semibold text-[var(--text)]">{current.topic}</h2>
               <LevelBadge level={current.level} />
               <RiskBadge risk={current.risk} compact />
-              <Badge tone="warning">Priority: {current.priority}</Badge>
+              {current.priority && <Badge tone="warning">{current.priority} priority</Badge>}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <SourceBadge source="ai" />
+              {!current.fallback && <SourceBadge source="ai" />}
               <Badge tone="neutral">
                 {typeof current.generated_by === 'object' && current.generated_by !== null
                   ? `${current.generated_by.provider} · ${current.generated_by.model}`
@@ -119,7 +110,7 @@ export default function RecommendationsPage() {
           <p className="text-sm text-[var(--text)] leading-relaxed">{current.recommendation}</p>
 
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Day-by-day revision plan</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Suggested practice</h3>
             <Timeline items={planTimeline} />
           </div>
 
@@ -134,14 +125,14 @@ export default function RecommendationsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
             <p className="text-[11px] text-[var(--text-muted)] italic max-w-lg">{current.disclaimer}</p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => handleReport(current.id)}>
                 <Flag className="h-3.5 w-3.5 text-[var(--warning)]" aria-hidden="true" />
-                Report an issue with this content
+                Report issue
               </Button>
               <Button size="sm" onClick={() => navigate(`/quiz/${encodeURIComponent(topicId)}?level=${current.level}`)}>
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                Start check
+                Take quiz
               </Button>
             </div>
           </div>
@@ -149,16 +140,16 @@ export default function RecommendationsPage() {
       ) : null}
 
       <Card className="p-5 sm:p-6 space-y-4">
-        <h2 className="text-base font-semibold text-[var(--text)]">Past recommendations</h2>
+        <h2 className="text-base font-semibold text-[var(--text)]">Saved practice ideas</h2>
         {history.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">No recommendations generated yet in this session.</p>
+          <p className="text-xs text-[var(--text-muted)]">Your practice ideas will appear here.</p>
         ) : (
           <div className="space-y-2.5">
             {history.map((item, idx) => (
               <button
                 key={item.id || idx}
                 type="button"
-                onClick={() => setCurrent(item)}
+                disabled={generating} onClick={() => { setTopicId(item.topic_id); setLevel(item.level); setCurrent(item) }}
                 className="w-full text-left rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 hover:border-[var(--border-strong)] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs cursor-pointer transition-colors"
               >
                 <div className="space-y-1">
@@ -180,6 +171,6 @@ export default function RecommendationsPage() {
           </div>
         )}
       </Card>
-    </PageTransition>
+    </div>
   )
 }

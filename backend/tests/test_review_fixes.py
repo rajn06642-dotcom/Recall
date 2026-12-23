@@ -134,6 +134,7 @@ def test_study_session_and_plan_completion_update_retention(tmp_path: Path) -> N
     student_id, headers = _register_and_headers(client)
 
     pred_before = client.get(f"/predictions/{student_id}/python-fundamentals?level=beginner", headers=headers).json()
+    assert pred_before["forecast"] == [] and pred_before["review_count"] == 0
     assert pred_before["retention_estimate"] == pred_before["curve"][0]["model"] == 50
 
     sess_res = client.post(
@@ -144,6 +145,8 @@ def test_study_session_and_plan_completion_update_retention(tmp_path: Path) -> N
     assert sess_res.status_code == 200
 
     pred_after = client.get(f"/predictions/{student_id}/python-fundamentals?level=beginner", headers=headers).json()
+    assert [pt["days_ahead"] for pt in pred_after["forecast"]] == [0, 1, 3, 7]
+    assert pred_after["forecast"][0]["recall"] == pred_after["retention_estimate"]
     assert pred_after["retention_estimate"] > pred_before["retention_estimate"]
     assert pred_after["stability_days"] >= pred_before["stability_days"]
 

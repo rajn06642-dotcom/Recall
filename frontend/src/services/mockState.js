@@ -157,6 +157,10 @@ export function buildPredictionForLevel(topicId, level = 'beginner') {
     next_review_at: isoWithOffset(nextReviewOffset),
     risk_source: 'heuristic',
     today_day: todayDay,
+    review_count: stat.days_since_revision == null && stat.best_score == null ? 0 : 1,
+    forecast: [0, 1, 3, 7].map(days => ({
+      days_ahead: days, recall: Math.round(stat.retention_estimate * Math.exp(-days * decayFactor)),
+    })),
     curve,
     feature_importance: [
       { feature: `Days since ${LEVELS[level].label} revision`, weight: 0.31 },
