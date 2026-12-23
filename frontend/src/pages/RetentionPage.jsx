@@ -91,7 +91,7 @@ export default function RetentionPage() {
           <p className="mt-2 text-sm text-[var(--text-muted)]">Pick a topic and level to see when to practise again.</p>
         </div>
         <Button size="sm" variant="secondary" onClick={() => navigate('/tutor?topic=' + encoded + '&level=' + selectedLevel)}>
-          <Sparkles size={16} aria-hidden="true" /> Ask Flora
+          <Sparkles size={16} aria-hidden="true" /> Ask Mira
         </Button>
       </header>
       <div className="flex flex-wrap items-center gap-3">

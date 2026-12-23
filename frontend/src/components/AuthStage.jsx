@@ -4,79 +4,82 @@ import { ArrowLeft, RotateCcw, SkipForward } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { RecallBrand } from '../pages/LandingPage'
 import { Companion } from './Companion'
+import { drawWalk } from './miraWalk'
 import { Sky } from './Sky'
 
-function ramp(value, start, end) {
-  const p = Math.min(1, Math.max(0, (value - start) / (end - start)))
+function ease(t) {
+  const p = Math.min(1, Math.max(0, t))
   return p * p * (3 - 2 * p)
 }
 
 export function AuthStage({ children }) {
   const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(() => !reduced)
-  const [scene, setScene] = useState('loading')
+  const [gesture, setGesture] = useState('present')
   const stage = useRef(null)
-  const pose = useRef({ hold: 0, pull: 0, walk: 0, time: 0, wide: 0 })
-  const active = playing && !reduced && scene !== 'failed'
+  const actor = useRef(null)
+  const active = playing && !reduced
 
   useEffect(() => {
-    const root = stage.current
-    const model = pose.current
-    if (!active) {
-      model.hold = model.pull = model.walk = model.wide = 0
-      return
-    }
+    if (!active) return
     const skip = e => { if (e.key === 'Escape') setPlaying(false) }
     window.addEventListener('keydown', skip)
-    if (scene !== 'ready') return () => window.removeEventListener('keydown', skip)
-
-    // Count visible animation time only. A slow GPU or background tab must
-    // not jump straight from the first step to the panel opening.
-    let last, frame, t = 0
+    const root = stage.current
+    const canvas = actor.current
+    const pilot = canvas.parentElement
+    const panel = root.querySelector('.access-panel')
+    const image = new Image()
+    let elapsed = 0, last, frame, cancelled = false
     function tick(now) {
-      if (document.hidden) {
-        last = undefined
-        return
-      }
-      if (last !== undefined) t += Math.min(0.1, (now - last) / 1000)
+      if (document.hidden || cancelled) return
+      if (last != null) elapsed += Math.min(80, now - last) / 1000
       last = now
-      const pull = ramp(t, 2.15, 3.23)
-      const release = ramp(t, 3.25, 4.1)
-      // Stay wide for three planted steps, then reach, draw and release.
-      model.time = Math.min(t, 1.88)
-      model.walk = 1 - ramp(t, 1.55, 1.94)
-      model.wide = 1 - release
-      model.hold = ramp(t, 1.65, 2.14) * (1 - ramp(t, 3.22, 3.73))
-      model.pull = pull
-      const values = {
-        approach: 1 - model.time / 1.88,
-        travel: 1 - pull,
-        retreat: model.wide,
-        closed: 1 - ramp(t, 2.15, 3.32),
-        content: ramp(t, 2.47, 3.25),
-        strike: ramp(t, 1.95, 2.17) * (1 - ramp(t, 3.05, 3.38)),
-        entry: ramp(t, 0, .18),
-      }
-      for (const [name, value] of Object.entries(values)) {
-        root.style.setProperty('--' + name, value.toFixed(4))
-      }
-      if (t < 4.1) frame = requestAnimationFrame(tick)
+      const steps = Math.min(5, elapsed / .41)
+      const reach = ease((elapsed - 1.98) / .46)
+      const pull = ease((elapsed - 2.44) / .77)
+      const release = ease((elapsed - 3.21) / .8)
+      const mobile = window.matchMedia('(max-width: 780px)').matches
+      const scale = mobile ? 1.65 : 1
+      const unit = pilot.offsetWidth * scale / 560
+      const originX = pilot.offsetLeft + pilot.offsetWidth / 2
+      const originY = pilot.offsetTop + pilot.offsetHeight / 2
+      const handleY = panel.offsetTop + panel.offsetHeight * (mobile ? .18 : .34)
+      const travel = (mobile ? root.clientWidth * .56 : 0) + 90 * unit * (1 - pull)
+      const x = panel.offsetLeft + travel - originX - (148 + (5-steps)*113)*unit
+      const y = handleY - originY + 105*unit
+      const style = root.style
+      style.setProperty('--pilot-x', x * (1-release) + 'px')
+      style.setProperty('--pilot-y', y * (1-release) + 'px')
+      style.setProperty('--pilot-scale', 1 + (scale-1)*(1-release))
+      style.setProperty('--panel-x', travel * (1-release) + 'px')
+      style.setProperty('--open', ease((elapsed - 2.43) / .88))
+      style.setProperty('--grip', reach*(1-release))
+      style.setProperty('--arrive', ease(elapsed / .22))
+      style.setProperty('--release', release)
+      drawWalk(canvas, image, steps, reach, pull)
+      if (elapsed < 4.01) frame = requestAnimationFrame(tick)
       else setPlaying(false)
     }
     function resume() {
       cancelAnimationFrame(frame)
-      last = undefined
-      if (!document.hidden) frame = requestAnimationFrame(tick)
+      last = null
+      if (!document.hidden && !cancelled) frame = requestAnimationFrame(tick)
     }
-    document.addEventListener('visibilitychange', resume)
-    resume()
+    image.onload = () => {
+      if (cancelled) return
+      document.addEventListener('visibilitychange', resume)
+      resume()
+    }
+    image.onerror = () => { if (!cancelled) setPlaying(false) }
+    image.src = '/mira-welcome.webp'
     return () => {
+      cancelled = true
       cancelAnimationFrame(frame)
+      root.removeAttribute('style')
       document.removeEventListener('visibilitychange', resume)
       window.removeEventListener('keydown', skip)
-      root.removeAttribute('style')
     }
-  }, [active, scene])
+  }, [active])
 
   return (
     <main className="auth-cinema" data-theme="dark">
@@ -84,8 +87,11 @@ export function AuthStage({ children }) {
       <header className="cinema-bar">
         <RecallBrand to="/welcome" />
         <Link className="back-home" to="/welcome"><ArrowLeft size={17} /> Back to home</Link>
-        {!reduced && scene !== 'failed' && (
-          <button type="button" onClick={() => setPlaying(!playing)}>
+        {!reduced && (
+          <button type="button" onClick={() => {
+            setGesture('present')
+            setPlaying(!active)
+          }}>
             {active ? <SkipForward size={15} /> : <RotateCcw size={15} />}
             {active ? 'Skip intro' : 'Replay intro'}
           </button>
@@ -93,10 +99,17 @@ export function AuthStage({ children }) {
       </header>
       <div ref={stage} className={active ? 'docking playing' : 'docking'}>
         <div className="pilot">
-          <Companion compact pose={pose} onSceneStatus={setScene} />
+          <Companion gesture={gesture} />
+          {active && <canvas aria-hidden="true" ref={actor} width="560" height="560" />}
         </div>
-        <section className="access-panel" onFocusCapture={() => setPlaying(false)}>
-          <div className="panel-edge" aria-hidden="true" />
+        <section className="access-panel"
+          onFocusCapture={event => {
+            setPlaying(false)
+            if (event.target.matches('input[autocomplete$="password"]')) setGesture('away')
+          }}
+          onBlurCapture={event => {
+            if (event.target.matches('input[autocomplete$="password"]')) setGesture('return')
+          }}>
           <div className="auth-form-wrap">{children}</div>
         </section>
       </div>

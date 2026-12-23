@@ -91,9 +91,9 @@ export default function HelpPage() {
           ['What should I practise first?', 'Learning Predictor puts the lesson you may forget first at the top. Choose a lesson to see your memory forecast.', '/learning-predictor', 'Open Learning Predictor'],
           ['How do I track study time?', 'Choose a topic and start the timer. Pause when you step away. Save whole minutes to Workspace when you finish. Breaks do not count.', '/focus', 'Open Focus Timer'],
           ['Where do reminders appear?', 'Reminders and your current timer are saved on this browser. Look for alerts inside Recall outside quizzes. If you close Recall, due reminders appear when you return.', '/reminders', 'Open Reminders'],
-          ['When should I review?', 'Open your schedule and start with the first task. For extra examples, open Practice ideas from Flora in the same planner.', '/planner', 'Open Revision Planner'],
+          ['When should I review?', 'Open your schedule and start with the first task. For extra examples, open Practice ideas from Mira in the same planner.', '/planner', 'Open Revision Planner'],
           ['How do I upload my syllabus?', 'In Workspace, choose Upload document. Use a PDF with selectable text, DOCX, TXT or Markdown. Check the preview and remove personal details before sending the text for analysis.', '/workspace', 'Open Workspace'],
-          ['Can Flora explain a mistake?', 'Open your quiz result and ask Flora about your mistakes. You can also ask for a simpler example. AI can make mistakes, so check important answers with your teacher or notes.', '/history', 'Find my quiz'],
+          ['Can Mira explain a mistake?', 'Open your quiz result and ask Mira about your mistakes. You can also ask for a simpler example. AI can make mistakes, so check important answers with your teacher or notes.', '/history', 'Find my quiz'],
         ].map(([question, answer, to, action]) => (
           <details key={to} className="py-4">
             <summary className="cursor-pointer font-semibold text-[var(--text)]">{question}</summary>

@@ -20,13 +20,13 @@ const steps = [
 ]
 
 const paths = [
-  { label: 'Explain a topic', route: '/tutor', reply: 'Tell me what feels confusing. I can break it down and work through an example with you.', action: 'Ask Flora' },
+  { label: 'Explain a topic', route: '/tutor', reply: 'Tell me what feels confusing. I can break it down and work through an example with you.', action: 'Ask Mira' },
   { label: 'Quiz me', route: '/topics', reply: 'Choose a topic and difficulty. After the quiz, we can look at the questions you missed.', action: 'Choose a topic' },
   { label: 'Plan my revision', route: '/planner', reply: 'Your planner uses your study history to suggest what to review next and when.', action: 'Open planner' },
 ]
 
 const scenes = [
-  ['01', 'Welcome', 'Hi, I\u2019m Flora.', 'Let\u2019s learn.', 'I\u2019m your AI study assistant at Recall. I can explain a tricky concept, quiz you, or help you decide what to review next.'],
+  ['01', 'Welcome', 'Hi, I\u2019m Mira.', 'Let\u2019s learn.', 'I\u2019m your AI study assistant at Recall. I can explain a tricky concept, quiz you, or help you decide what to review next.'],
   ['02', 'Your goal', 'How can', 'I help?', 'Choose what you need from this study session.'],
   ['03', 'Next step', 'Ready when', 'you are.', 'Sign in to pick up where you left off, or create an account to start your first study session.'],
 ]
@@ -61,7 +61,7 @@ function LearningStory() {
   const [number, title, line, highlight, text] = scenes[scene]
 
   return (
-    <section className="story" ref={root} id="story" aria-label="Meet Flora, your study assistant">
+    <section className="story" ref={root} id="story" aria-label="Meet Mira, your study assistant">
       <div className="story-screen" data-scene={scene}>
         <Sky />
         <div className="story-grid">
@@ -94,8 +94,8 @@ function LearningStory() {
             </div>
           </div>
           <div className="story-actor">
-            <Companion story={progress} />
-            <div className="assistant-id"><Sparkles size={16} /><strong>Flora</strong> AI study assistant</div>
+            <Companion />
+            <div className="assistant-id"><Sparkles size={16} /><strong>Mira</strong> AI study assistant</div>
           </div>
         </div>
         <div className="chapters">
@@ -119,7 +119,7 @@ export default function LandingPage() {
       <header className="launch-nav">
         <RecallBrand />
         <nav aria-label="Explore Recall">
-          <a href="#top">Meet Flora</a>
+          <a href="#top">Meet Mira</a>
           <a href="#features">Features</a>
           <a href="#memory">Memory lab</a>
         </nav>

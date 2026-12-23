@@ -62,7 +62,7 @@ export default function DashboardPage() {
           </Button>
           <Button variant="secondary" size="sm" onClick={() => navigate('/tutor')}>
             <Sparkles className="h-4 w-4 text-[var(--accent-violet)]" aria-hidden="true" />
-            Ask Flora
+            Ask Mira
           </Button>
           <Button size="sm" onClick={() => navigate(next ? '/planner' : '/topics')}>
             <BookOpen className="h-4 w-4" aria-hidden="true" />
@@ -85,7 +85,7 @@ export default function DashboardPage() {
       {!loading && !error && (!data?.dashboard || (data.dashboard.total_attempts ?? 0) === 0) ? (
         <EmptyState
           title="Start your first session"
-          description="Pick a topic for a short quiz. Flora will help you review your answers and plan what to study next."
+          description="Pick a topic for a short quiz. Mira will help you review your answers and plan what to study next."
           actionLabel="Browse topics"
           onAction={() => navigate('/topics')}
         />
@@ -157,7 +157,7 @@ export default function DashboardPage() {
           <Card tone="ai" spotlight={false} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-sm font-medium text-[var(--text)]">
-                Choose a topic and get step-by-step practice ideas from Flora.
+                Choose a topic and get step-by-step practice ideas from Mira.
               </p>
             </div>
             <Button variant="ai" size="sm" onClick={() => navigate('/planner?tips=1')} className="shrink-0">

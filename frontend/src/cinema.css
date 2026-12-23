@@ -140,50 +140,39 @@
 .access-panel .account-form + .space-y-3 { margin-top: 18px; }
 .access-panel input:focus, .access-panel .password-wrap:focus-within { box-shadow: 0 0 0 3px #8364ff26; }
 .access-panel .password-wrap input:focus { box-shadow: none; }
-/* The wide camera shows 1.96 m. Match the walk clip's 1.45 m stride. */
-.playing {
-  --approach: 1;
-  --travel: 1;
-  --closed: 1;
-  --retreat: 1;
-  --entry: 0;
-  --content: 0;
-  --strike: 0;
-  --slide: calc(var(--size) * .128 * var(--travel));
-}
 .pilot { pointer-events: none; }
+.playing {
+  --open: 0;
+  --grip: 0;
+  --release: 0;
+  --arrive: 0;
+}
 .playing .pilot {
-  opacity: var(--entry);
-  transform: translateX(calc((min(4vw,60px) + var(--size) * .332) * var(--retreat) - var(--size) * 1.16 * var(--approach)));
+  z-index: 2;
+  transform: translate(var(--pilot-x,0),var(--pilot-y,0)) scale(var(--pilot-scale,1));
 }
-.playing .pilot canvas {
-  mask-image: linear-gradient(black calc(64% + 36% * var(--retreat)),transparent calc(99% + 36% * var(--retreat)));
+.playing .pilot .companion { opacity: var(--release); }
+.pilot canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: calc(var(--arrive) * (1 - var(--release)));
+  filter: drop-shadow(0 6px 10px #06051966);
 }
-.playing .pilot .illuminated-ring { opacity: calc(1 - var(--retreat)); }
 .playing .pilot::after {
-  position: absolute; content: ''; bottom: 2.2%; left: 26%; width: 48%; height: 5%;
-  background: radial-gradient(ellipse,#030312cc 5%,#5053c999 38%,transparent 70%);
-  z-index: -1; opacity: var(--retreat);
+  content: ''; position: absolute; left: 26%; width: 48%; bottom: 1%; height: 7%;
+  background: radial-gradient(ellipse,#07052199,transparent 70%);
+  opacity: calc(var(--arrive) * (1 - var(--release))); z-index: -1;
 }
 .playing .access-panel {
-  transform: translateX(var(--slide)) scaleX(calc(1 - .93 * var(--closed))) rotateY(calc(-18deg * var(--closed)));
   pointer-events: none;
+  transform: translateX(var(--panel-x,0)) scaleX(calc(.065 + .935 * var(--open)));
 }
-.playing .auth-form-wrap { opacity: var(--content); }
-.playing .panel-edge {
-  position: absolute; top: calc(39% - var(--size) * .194); height: 22%; width: 9px; left: -6px;
-  border-radius: 20px; background: #b2faff;
-  transform-origin: left;
-  transform: scaleX(calc(1 / (1 - .93 * var(--closed))));
-  opacity: var(--retreat);
-  box-shadow: 0 0 16px #65eaff, 0 0 52px #767bff;
+.playing .access-panel::after {
+  content: ''; position: absolute; left: -4px; top: 34%; width: 8px; height: 110px;
+  border-radius: 8px; background: #c0fcff; opacity: var(--grip);
+  box-shadow: 0 0 18px #6df4ff;
+  transform: translateY(-50%) scaleX(calc(1 / (.065 + .935 * var(--open))));
 }
-.playing .panel-edge::after {
-  content: ''; position: absolute; top: 50%; left: 50%; width: 95px; height: 108px;
-  transform: translate(-50%,-50%);
-  background: radial-gradient(ellipse,#fff,#46eaff99 14%,transparent 68%);
-  opacity: var(--strike);
-}
+.playing .auth-form-wrap { opacity: var(--open); }
 @media (max-width: 780px) {
 
 
@@ -199,15 +188,9 @@
     max-width: 470px;
     perspective: 1000px;
   }
+  .playing .access-panel::after { top: 18%; }
   .pilot { justify-self: center; margin: 0; }
   .access-panel { grid-column: 1; grid-row: 2; padding: clamp(18px,5.2vw,30px); border-radius: 24px; }
-  .playing { --slide: calc((57cqw + var(--size) * .205 * var(--travel)) * var(--retreat)); }
-  .playing .pilot {
-    transform: translate(calc((7cqw - var(--size) * .269) * var(--retreat) - 1.86 * var(--size) * var(--approach)),
-      calc((var(--size) * .81 + 110px) * var(--retreat))) scale(calc(1 + .6 * var(--retreat)));
-  }
-  .playing .panel-edge { top: 60px; height: 100px; }
-  .playing .panel-edge::after { width: 55px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .sky *,  .pilot .companion { animation: none !important; }
@@ -246,29 +229,19 @@
 .launch .abstract { font-size: clamp(17px,1.38vw,21px); max-width: 520px; color: #d0d3e8; text-shadow: 0 2px 12px #050615; }
 .story-actor { position: relative; width: min(100%,79svh); justify-self: center; }
 .companion { position: relative; width: 100%; aspect-ratio: 1; isolation: isolate; }
-.companion canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.companion canvas {
-  mask-image: linear-gradient(#000 64%,transparent 99%);
-  opacity: 0; transition: opacity .4s;
+.mira {
+  display: block; width: 100%; height: 100%; object-fit: fill;
+  mask-image: radial-gradient(ellipse 50% 68% at 50% 51%, black 72%, transparent 100%),
+    linear-gradient(transparent, black 12%, black 84%, transparent 100%);
+  mask-composite: intersect;
 }
-.companion canvas[data-ready] { opacity: 1; }
-.assistant-mark {
-  position: absolute; top: 40%; left: 40%; width: 20%; height: 20%;
-  color: #d9d1ff; filter: drop-shadow(0 0 20px #ada0ff);
+.story-actor .mira, .study-banner .mira {
+  position: absolute; width: 121%; left: -10.5%; top: 0;
 }
-.companion canvas[data-ready] + .assistant-mark { display: none; }
-.illuminated-ring {
-  position: absolute; inset: 10%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%,#acb1ff7a,#623eff3d 63%,#7147fc13);
-  border: 1px solid #c7caef7d;
-  box-shadow: 0 0 80px #533dfb61,inset 0 0 55px #885dff69;
-  mask-image: linear-gradient(black 50%,transparent 95%);
+.pilot .mira {
+  object-fit: contain;
+  mask-image: radial-gradient(ellipse 38% 55% at 50% 50%, black 77%, transparent 100%);
 }
-.illuminated-ring::after {
-  content: ''; position: absolute; inset: -8%; border-radius: 50%;
-  border: 1px dashed #a5aefd6b; animation: revolution 100s linear infinite;
-}
-@keyframes revolution { to { rotate: 360deg; } }
 .assistant-id {
   display: flex; align-items: center; gap: 10px; white-space: nowrap;
   position: absolute; bottom: 9%; left: 50%; transform: translateX(-50%);
@@ -328,6 +301,6 @@
   .study-choices p { font-size: 12px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .illuminated-ring::after, .chapter { animation: none; }
-  .companion canvas, .story-screen .sky { transition: none; }
+  .chapter { animation: none; }
+  .story-screen .sky { transition: none; }
 }

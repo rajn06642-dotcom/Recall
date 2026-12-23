@@ -216,7 +216,7 @@ export default function PlannerPage() {
       <Card tone="ai" spotlight={false} className="p-5">
         <button type="button" aria-expanded={showTips} onClick={() => setShowTips(!showTips)}
           className="flex w-full items-center justify-between gap-3 text-left text-sm font-semibold text-[var(--text)]">
-          <span>Practice ideas from Flora</span>
+          <span>Practice ideas from Mira</span>
           <span className="text-[var(--accent-cyan)]">{showTips ? 'Hide' : 'Show'}</span>
         </button>
         {showTips && <TopicSuggestions />}

@@ -42,7 +42,7 @@ export default function TutorPage() {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Hi! I am **Flora**, your AI study assistant. What are you working on? I can explain a concept, walk through an example, or quiz you.',
+        'Hi! I am **Mira**, your AI study assistant. What are you working on? I can explain a concept, walk through an example, or quiz you.',
       stream: false,
     },
   ])
@@ -134,7 +134,7 @@ export default function TutorPage() {
           <AiGeneratedBadge />
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-          Flora &middot; AI Tutor
+          Mira &middot; AI Tutor
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
           Ask a question or try a short practice quiz.
