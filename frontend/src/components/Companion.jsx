@@ -1,42 +1,48 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 
-// The supplied welcome clip has three gestures: present, look away, return.
-const gestures = {
-  present: [0, 1.2],
-  away: [1.45, 2.65],
-  return: [2.85, 3.75],
-}
-
-export function Companion({ compact = false, gesture }) {
-  const player = useRef(null)
+export function Companion({ compact = false, gesture = 'wave', onStep, onSkip }) {
+  const canvas = useRef(null)
+  const options = useRef({ compact })
   const reduced = useReducedMotion()
-  const source = gesture ? '/mira-welcome' : '/mira-wave'
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const animate = !reduced && !failed && !navigator.connection?.saveData
+  const mood = onStep ? 'walk' : gesture === 'away' ? 'privacy' : gesture === 'return' ? 'present' : gesture
+  const poster = mood === 'privacy' ? 'away' : mood === 'present' ? 'present' : compact ? 'mira' : 'hello'
 
   useEffect(() => {
-    const video = player.current
-    if (!video) return
-    const [start, end] = gestures[gesture] || [0, Infinity]
-    function stop() {
-      if (video.currentTime >= end) video.pause()
+    Object.assign(options.current, { mood, key: mood, onStep })
+    if (onStep && !animate) onSkip()
+  }, [mood, onStep, onSkip, animate])
+
+  useEffect(() => {
+    if (!animate) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const node = canvas.current
+    const fallback = () => { if (!signal.aborted) setFailed(true) }
+    const timeout = setTimeout(fallback, 12000)
+    node.addEventListener('webglcontextlost', fallback)
+    options.current.onReady = () => {
+      clearTimeout(timeout)
+      if (!signal.aborted) setReady(true)
     }
-    video.addEventListener('timeupdate', stop)
-    video.currentTime = start
-    video.play().catch(() => {
-      // The poster remains available when autoplay is disabled.
-    })
+    import('./miraScene').then(({ mountMira }) => {
+      if (!signal.aborted) return mountMira(node, '/companion/mira.vrm', options.current, signal)
+    }).catch(fallback)
     return () => {
-      video.removeEventListener('timeupdate', stop)
-      video.pause()
+      controller.abort()
+      clearTimeout(timeout)
+      node.removeEventListener('webglcontextlost', fallback)
+      setReady(false)
     }
-  }, [gesture, reduced])
+  }, [animate])
 
   return (
     <div className={compact ? 'companion mini' : 'companion'} aria-hidden="true">
-      {reduced ? <img className="mira" src={source + '.webp'} alt="" /> : (
-        <video className="mira" ref={player} muted playsInline disablePictureInPicture
-          poster={source + '.webp'} src={source + '.mp4'} />
-      )}
+      {(!ready || !animate) && <img className="mira" src={'/companion/' + poster + '.webp'} alt="" />}
+      {animate && <canvas ref={canvas} className="mira" style={{ opacity: ready ? 1 : 0 }} />}
     </div>
   )
 }

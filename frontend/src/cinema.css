@@ -151,19 +151,13 @@
   z-index: 2;
   transform: translate(var(--pilot-x,0),var(--pilot-y,0)) scale(var(--pilot-scale,1));
 }
-.playing .pilot .companion { opacity: var(--release); }
-.pilot canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  opacity: calc(var(--arrive) * (1 - var(--release)));
-  filter: drop-shadow(0 6px 10px #06051966);
-}
+.playing .pilot .companion { opacity: var(--arrive); }
 .playing .pilot::after {
   content: ''; position: absolute; left: 26%; width: 48%; bottom: 1%; height: 7%;
   background: radial-gradient(ellipse,#07052199,transparent 70%);
   opacity: calc(var(--arrive) * (1 - var(--release))); z-index: -1;
 }
 .playing .access-panel {
-  pointer-events: none;
   transform: translateX(var(--panel-x,0)) scaleX(calc(.065 + .935 * var(--open)));
 }
 .playing .access-panel::after {
@@ -172,7 +166,7 @@
   box-shadow: 0 0 18px #6df4ff;
   transform: translateY(-50%) scaleX(calc(1 / (.065 + .935 * var(--open))));
 }
-.playing .auth-form-wrap { opacity: var(--open); }
+.playing .auth-form-wrap { opacity: clamp(0, calc(4 * var(--open) - 3), 1); }
 @media (max-width: 780px) {
 
 
@@ -230,18 +224,10 @@
 .story-actor { position: relative; width: min(100%,79svh); justify-self: center; }
 .companion { position: relative; width: 100%; aspect-ratio: 1; isolation: isolate; }
 .mira {
-  display: block; width: 100%; height: 100%; object-fit: fill;
-  mask-image: radial-gradient(ellipse 50% 68% at 50% 51%, black 72%, transparent 100%),
-    linear-gradient(transparent, black 12%, black 84%, transparent 100%);
-  mask-composite: intersect;
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  object-fit: contain; mask-image: linear-gradient(black 85%, transparent);
 }
-.story-actor .mira, .study-banner .mira {
-  position: absolute; width: 121%; left: -10.5%; top: 0;
-}
-.pilot .mira {
-  object-fit: contain;
-  mask-image: radial-gradient(ellipse 38% 55% at 50% 50%, black 77%, transparent 100%);
-}
+.playing .mira { mask-image: linear-gradient(black 85%, rgba(0,0,0,calc(1 - var(--release)))); }
 .assistant-id {
   display: flex; align-items: center; gap: 10px; white-space: nowrap;
   position: absolute; bottom: 9%; left: 50%; transform: translateX(-50%);

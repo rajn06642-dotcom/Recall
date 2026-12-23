@@ -129,7 +129,7 @@ export default function TutorPage() {
   return (
     <PageTransition className="flex flex-col gap-5 max-w-4xl mx-auto">
       <header className="study-banner tutor-banner space-y-1">
-        <Companion compact />
+        <Companion compact gesture={busy ? 'thinking' : lastError ? 'idle' : messages.length > 1 ? 'answer' : 'wave'} />
         <div className="flex flex-wrap items-center gap-2">
           <AiGeneratedBadge />
         </div>
