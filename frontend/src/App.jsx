@@ -17,6 +17,9 @@ const QuizPage = lazy(() => import('./pages/QuizPage'))
 const ResultsPage = lazy(() => import('./pages/ResultsPage'))
 const RetentionPage = lazy(() => import('./pages/RetentionPage'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage'))
+const FocusPage = lazy(() => import('./pages/FocusPage'))
+const RemindersPage = lazy(() => import('./pages/RemindersPage'))
+const LearningPredictorPage = lazy(() => import('./pages/LearningPredictorPage'))
 const PlannerPage = lazy(() => import('./pages/PlannerPage'))
 const TutorPage = lazy(() => import('./pages/TutorPage'))
 const HelpPage = lazy(() => import('./pages/HelpPage'))
@@ -154,6 +157,9 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/focus" element={<ProtectedRoute><FocusPage /></ProtectedRoute>} />
+          <Route path="/reminders" element={<ProtectedRoute><RemindersPage /></ProtectedRoute>} />
+          <Route path="/learning-predictor" element={<ProtectedRoute><LearningPredictorPage /></ProtectedRoute>} />
           <Route path="/evaluation" element={<Navigate to="/help" replace />} />
           <Route path="/privacy" element={<Navigate to="/help" replace />} />
           <Route

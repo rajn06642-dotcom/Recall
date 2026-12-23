@@ -1,3 +1,4 @@
+import { clearStudyTools } from '../hooks/useStudyTools'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Download, Flag, CircleHelp, Trash2 } from 'lucide-react'
@@ -42,6 +43,7 @@ export default function HelpPage() {
     setBusy(true)
     try {
       await api.deleteData()
+      clearStudyTools(student.id)
       setDeleteOpen(false)
       logout()
       pushToast({ title: 'Account data deleted', description: 'All records removed.', variant: 'info' })
@@ -86,6 +88,9 @@ export default function HelpPage() {
         {[
           ['Where do I start?', 'Pick a topic and try a Beginner quiz. Check your answers afterwards to see what to practise.', '/topics', 'Choose a topic'],
           ['What does retention mean?', 'It means how well you remember what you studied. Longer bars mean you may remember more. Your first quiz or study session starts your estimate.', '/retention', 'Check my memory'],
+          ['What should I practise first?', 'Learning Predictor puts the lesson you may forget first at the top. Choose a lesson to see your memory forecast.', '/learning-predictor', 'Open Learning Predictor'],
+          ['How do I track study time?', 'Choose a topic and start the timer. Pause when you step away. Save whole minutes to Workspace when you finish. Breaks do not count.', '/focus', 'Open Focus Timer'],
+          ['Where do reminders appear?', 'Reminders and your current timer are saved on this browser. Look for alerts inside Recall outside quizzes. If you close Recall, due reminders appear when you return.', '/reminders', 'Open Reminders'],
           ['When should I review?', 'Open your schedule and start with the first task. For extra examples, open Practice ideas from Flora in the same planner.', '/planner', 'Open Revision Planner'],
           ['How do I upload my syllabus?', 'In Workspace, choose Upload document. Use a PDF with selectable text, DOCX, TXT or Markdown. Check the preview and remove personal details before sending the text for analysis.', '/workspace', 'Open Workspace'],
           ['Can Flora explain a mistake?', 'Open your quiz result and ask Flora about your mistakes. You can also ask for a simpler example. AI can make mistakes, so check important answers with your teacher or notes.', '/history', 'Find my quiz'],

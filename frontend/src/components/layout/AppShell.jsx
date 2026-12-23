@@ -1,3 +1,4 @@
+import { StudyAlerts } from '../StudyTools'
 import { Sky } from '../Sky'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
@@ -47,6 +48,7 @@ export function AppShell({ children }) {
         }`}
       >
         <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-6">
+          <StudyAlerts />
           {children}
         </div>
       </main>
