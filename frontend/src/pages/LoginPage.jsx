@@ -17,10 +17,6 @@ export default function LoginPage() {
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  if (isAuthenticated) {
-    return <Navigate to="/" replace />
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitError('')
@@ -60,6 +56,10 @@ export default function LoginPage() {
     },
     [googleLogin, navigate, pushToast]
   )
+
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />
+  }
 
   return (
     <main className="auth-screen">

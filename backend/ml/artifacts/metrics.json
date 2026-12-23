@@ -1,232 +1,654 @@
 {
   "available": true,
-  "version": "GradientBoosting-v1-20261220",
-  "model_version": "GradientBoosting-v1-20261220",
-  "selected_model": "GradientBoosting",
-  "primary_model": "GradientBoosting",
+  "version": "LogisticRegression-v2-20261223",
+  "model_version": "LogisticRegression-v2-20261223",
+  "selected_model": "LogisticRegression",
+  "primary_model": "LogisticRegression",
   "model_loaded": true,
-  "trained_at": "2026-12-20T08:40:54.935329+00:00",
-  "trained_at_utc": "2026-12-20T08:40:54.935329+00:00",
+  "trained_at": "2026-12-23T11:20:46.502380+00:00",
+  "trained_at_utc": "2026-12-23T11:20:46.502380+00:00",
   "synthetic_only": true,
-  "public_dataset_note": "Synthetic-only training set (1,600 simulated learner-topic histories).",
+  "public_dataset_note": "Synthetic-only learner-disjoint split (7166 rows).",
   "data_sources": {
-    "synthetic_rows": 7165,
+    "synthetic_rows": 7166,
     "public_rows": 0
   },
-  "total_rows": 7165,
-  "train_rows": 5373,
-  "test_rows": 1792,
-  "train_students": 200,
-  "test_students": 195,
-  "class_balance_forgot_rate": 0.4776,
-  "split_description": "Chronological time-based 75/25 split (zero future leakage).",
+  "total_rows": 7166,
+  "train_rows": 3760,
+  "val_rows": 1269,
+  "test_rows": 2137,
+  "train_students": 105,
+  "val_students": 35,
+  "test_students": 60,
+  "class_balance_forgot_rate": 0.4421,
+  "split_description": "Strict learner-disjoint Train (52.5%) / Val-Calib (17.5%) / Untouched Test (30%).",
   "best_params": {
-    "n_estimators": 160,
-    "learning_rate": 0.05,
-    "max_depth": 3,
-    "min_samples_leaf": 1
+    "C": 0.1,
+    "n_estimators": null,
+    "max_depth": null,
+    "min_samples_leaf": null
   },
   "decision_threshold": 0.5,
-  "accuracy": 0.6836,
-  "precision": 0.6874,
-  "recall": 0.6851,
-  "f1_macro": 0.6836,
-  "f1_forgot_class": 0.6809,
-  "f1_recalled_class": 0.6862,
-  "brier_score": 0.2018,
-  "roc_auc": 0.7538,
-  "ece": 0.0193,
+  "accuracy": 0.7057,
+  "precision": 0.7085,
+  "recall": 0.804,
+  "forgot_recall": 0.5811,
+  "f1_macro": 0.6943,
+  "f1_forgot_class": 0.6354,
+  "f1_recalled_class": 0.7532,
+  "brier_score": 0.1939,
+  "log_loss": 0.5714,
+  "roc_auc": 0.768,
+  "pr_auc": 0.7908,
+  "ece": 0.0228,
   "confusion_matrix": [
     [
-      605,
-      282
+      548,
+      395
     ],
     [
-      285,
-      620
+      234,
+      960
     ]
   ],
   "calibration_bins": [
     {
       "range": "0.0-0.2",
-      "count": 106,
-      "mean_pred": 0.1701,
-      "observed_rate": 0.1321
+      "count": 167,
+      "mean_pred": 0.1368,
+      "observed_rate": 0.1677
     },
     {
       "range": "0.2-0.4",
-      "count": 534,
-      "mean_pred": 0.3019,
-      "observed_rate": 0.2959
+      "count": 402,
+      "mean_pred": 0.3091,
+      "observed_rate": 0.291
     },
     {
       "range": "0.4-0.6",
-      "count": 519,
-      "mean_pred": 0.5037,
-      "observed_rate": 0.4875
+      "count": 492,
+      "mean_pred": 0.5106,
+      "observed_rate": 0.4736
     },
     {
       "range": "0.6-0.8",
-      "count": 475,
-      "mean_pred": 0.6977,
-      "observed_rate": 0.7116
+      "count": 698,
+      "mean_pred": 0.7052,
+      "observed_rate": 0.712
     },
     {
       "range": "0.8-1.0",
-      "count": 158,
-      "mean_pred": 0.8372,
-      "observed_rate": 0.8987
+      "count": 378,
+      "mean_pred": 0.8577,
+      "observed_rate": 0.8439
     }
   ],
   "baselines": {
     "forgetting_curve_heuristic": {
-      "roc_auc": 0.6777,
-      "brier_score": 0.2731,
-      "ece": 0.1998,
-      "accuracy": 0.6099,
-      "precision": 0.5774,
-      "recall": 0.8486,
-      "f1_macro": 0.5845,
-      "f1_forgot_class": 0.4818,
-      "f1_recalled_class": 0.6872,
+      "roc_auc": 0.7049,
+      "pr_auc": 0.7246,
+      "brier_score": 0.2625,
+      "log_loss": 0.9856,
+      "ece": 0.2042,
+      "accuracy": 0.6266,
+      "precision": 0.6095,
+      "recall": 0.9229,
+      "forgot_recall": 0.2513,
+      "f1_macro": 0.5534,
+      "f1_forgot_class": 0.3726,
+      "f1_recalled_class": 0.7342,
       "confusion_matrix": [
         [
-          325,
-          562
+          237,
+          706
         ],
         [
-          137,
-          768
+          92,
+          1102
         ]
       ],
       "calibration_bins": [
         {
           "range": "0.0-0.2",
-          "count": 151,
-          "mean_pred": 0.0996,
-          "observed_rate": 0.2649
+          "count": 75,
+          "mean_pred": 0.119,
+          "observed_rate": 0.2
         },
         {
           "range": "0.2-0.4",
-          "count": 196,
-          "mean_pred": 0.305,
-          "observed_rate": 0.2908
+          "count": 148,
+          "mean_pred": 0.3098,
+          "observed_rate": 0.2703
         },
         {
           "range": "0.4-0.6",
-          "count": 266,
-          "mean_pred": 0.5062,
-          "observed_rate": 0.406
+          "count": 262,
+          "mean_pred": 0.5105,
+          "observed_rate": 0.4008
         },
         {
           "range": "0.6-0.8",
-          "count": 380,
-          "mean_pred": 0.7095,
-          "observed_rate": 0.4868
+          "count": 470,
+          "mean_pred": 0.7052,
+          "observed_rate": 0.4553
         },
         {
           "range": "0.8-1.0",
-          "count": 799,
-          "mean_pred": 0.9147,
-          "observed_rate": 0.6446
+          "count": 1182,
+          "mean_pred": 0.9292,
+          "observed_rate": 0.6937
         }
-      ]
+      ],
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.6832,
+          0.7275
+        ],
+        "brier_95_ci": [
+          0.249,
+          0.2758
+        ]
+      }
     },
     "logistic_regression": {
-      "roc_auc": 0.7481,
-      "brier_score": 0.2048,
-      "ece": 0.0433,
-      "accuracy": 0.6892,
-      "precision": 0.69,
-      "recall": 0.6983,
-      "f1_macro": 0.6891,
-      "f1_forgot_class": 0.6841,
-      "f1_recalled_class": 0.6941,
+      "roc_auc": 0.768,
+      "pr_auc": 0.7908,
+      "brier_score": 0.1939,
+      "log_loss": 0.5714,
+      "ece": 0.0228,
+      "accuracy": 0.7057,
+      "precision": 0.7085,
+      "recall": 0.804,
+      "forgot_recall": 0.5811,
+      "f1_macro": 0.6943,
+      "f1_forgot_class": 0.6354,
+      "f1_recalled_class": 0.7532,
       "confusion_matrix": [
         [
-          603,
-          284
+          548,
+          395
         ],
         [
-          273,
-          632
+          234,
+          960
         ]
       ],
       "calibration_bins": [
         {
           "range": "0.0-0.2",
-          "count": 128,
-          "mean_pred": 0.1391,
-          "observed_rate": 0.1797
+          "count": 167,
+          "mean_pred": 0.1368,
+          "observed_rate": 0.1677
         },
         {
           "range": "0.2-0.4",
-          "count": 436,
-          "mean_pred": 0.3126,
-          "observed_rate": 0.2752
+          "count": 402,
+          "mean_pred": 0.3091,
+          "observed_rate": 0.291
         },
         {
           "range": "0.4-0.6",
-          "count": 617,
-          "mean_pred": 0.4995,
-          "observed_rate": 0.5008
+          "count": 492,
+          "mean_pred": 0.5106,
+          "observed_rate": 0.4736
         },
         {
           "range": "0.6-0.8",
-          "count": 495,
-          "mean_pred": 0.6982,
-          "observed_rate": 0.7051
+          "count": 698,
+          "mean_pred": 0.7052,
+          "observed_rate": 0.712
         },
         {
           "range": "0.8-1.0",
-          "count": 116,
-          "mean_pred": 0.8321,
-          "observed_rate": 0.8966
+          "count": 378,
+          "mean_pred": 0.8577,
+          "observed_rate": 0.8439
         }
-      ]
+      ],
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.7501,
+          0.787
+        ],
+        "brier_95_ci": [
+          0.186,
+          0.2004
+        ]
+      },
+      "train_roc_auc": 0.7671,
+      "overfit_auc_gap": -0.0009,
+      "overfit_brier_gap": -0.001,
+      "latency_31d_ms": 0.881,
+      "size_kb": 2.3
+    }
+  },
+  "models": {
+    "Constant Baseline": {
+      "roc_auc": 0.5,
+      "pr_auc": 0.5587,
+      "brier_score": 0.2466,
+      "log_loss": 0.6863,
+      "ece": 0.0045,
+      "accuracy": 0.5587,
+      "f1_macro": 0.3585,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.5,
+          0.5
+        ],
+        "brier_95_ci": [
+          0.2443,
+          0.249
+        ]
+      },
+      "latency_31d_ms": 0.053,
+      "size_kb": 0.8,
+      "overfit_auc_gap": 0.0
+    },
+    "Ebbinghaus Baseline": {
+      "roc_auc": 0.7049,
+      "pr_auc": 0.7246,
+      "brier_score": 0.2625,
+      "log_loss": 0.9856,
+      "ece": 0.2042,
+      "accuracy": 0.6266,
+      "f1_macro": 0.5534,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.6832,
+          0.7275
+        ],
+        "brier_95_ci": [
+          0.249,
+          0.2758
+        ]
+      },
+      "latency_31d_ms": null,
+      "size_kb": null,
+      "overfit_auc_gap": null
+    },
+    "Adaptive Mathematical": {
+      "roc_auc": 0.6986,
+      "pr_auc": 0.7197,
+      "brier_score": 0.2691,
+      "log_loss": 1.0119,
+      "ece": 0.2146,
+      "accuracy": 0.6238,
+      "f1_macro": 0.5467,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.6771,
+          0.7233
+        ],
+        "brier_95_ci": [
+          0.2554,
+          0.2834
+        ]
+      },
+      "latency_31d_ms": null,
+      "size_kb": null,
+      "overfit_auc_gap": null
+    },
+    "LogisticRegression": {
+      "roc_auc": 0.768,
+      "pr_auc": 0.7908,
+      "brier_score": 0.1939,
+      "log_loss": 0.5714,
+      "ece": 0.0228,
+      "accuracy": 0.7057,
+      "f1_macro": 0.6943,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.7501,
+          0.787
+        ],
+        "brier_95_ci": [
+          0.186,
+          0.2004
+        ]
+      },
+      "latency_31d_ms": 0.881,
+      "size_kb": 2.3,
+      "overfit_auc_gap": -0.0009
+    },
+    "RandomForest": {
+      "roc_auc": 0.7664,
+      "pr_auc": 0.7899,
+      "brier_score": 0.1949,
+      "log_loss": 0.5743,
+      "ece": 0.0293,
+      "accuracy": 0.7043,
+      "f1_macro": 0.6965,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.747,
+          0.7855
+        ],
+        "brier_95_ci": [
+          0.1877,
+          0.2014
+        ]
+      },
+      "latency_31d_ms": 23.862,
+      "size_kb": 790.5,
+      "overfit_auc_gap": 0.1054
+    },
+    "GradientBoosting": {
+      "roc_auc": 0.7629,
+      "pr_auc": 0.7874,
+      "brier_score": 0.1959,
+      "log_loss": 0.5759,
+      "ece": 0.0096,
+      "accuracy": 0.6996,
+      "f1_macro": 0.6911,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.7447,
+          0.7831
+        ],
+        "brier_95_ci": [
+          0.1878,
+          0.2029
+        ]
+      },
+      "latency_31d_ms": 0.824,
+      "size_kb": 53.4,
+      "overfit_auc_gap": 0.0636
+    },
+    "HistGradientBoosting": {
+      "roc_auc": 0.7611,
+      "pr_auc": 0.7818,
+      "brier_score": 0.1967,
+      "log_loss": 0.579,
+      "ece": 0.0354,
+      "accuracy": 0.6982,
+      "f1_macro": 0.6906,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.7411,
+          0.7813
+        ],
+        "brier_95_ci": [
+          0.1886,
+          0.2052
+        ]
+      },
+      "latency_31d_ms": 9.067,
+      "size_kb": 62.8,
+      "overfit_auc_gap": 0.1123
+    },
+    "GradientBoosting (Calibrated)": {
+      "roc_auc": 0.7629,
+      "pr_auc": 0.7874,
+      "brier_score": 0.1962,
+      "log_loss": 0.5768,
+      "ece": 0.0159,
+      "accuracy": 0.701,
+      "f1_macro": 0.6927,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.7447,
+          0.7831
+        ],
+        "brier_95_ci": [
+          0.1887,
+          0.2029
+        ]
+      },
+      "latency_31d_ms": 1.456,
+      "size_kb": 54.3,
+      "overfit_auc_gap": 0.0636
+    },
+    "Weighted Ensemble (0.25 LR + 0.75 GB)": {
+      "roc_auc": 0.7665,
+      "pr_auc": 0.7915,
+      "brier_score": 0.1945,
+      "log_loss": 0.5725,
+      "ece": 0.016,
+      "accuracy": 0.7047,
+      "f1_macro": 0.6959,
+      "ci_95": {
+        "roc_auc_95_ci": [
+          0.748,
+          0.787
+        ],
+        "brier_95_ci": [
+          0.1865,
+          0.2011
+        ]
+      },
+      "latency_31d_ms": null,
+      "size_kb": null,
+      "overfit_auc_gap": null
     }
   },
   "feature_importance": [
     {
-      "feature": "last_quiz_score",
-      "weight": 0.3549
-    },
-    {
-      "feature": "days_since_last_review",
-      "weight": 0.2507
-    },
-    {
-      "feature": "difficulty",
-      "weight": 0.1431
-    },
-    {
-      "feature": "self_rating_minus_score",
-      "weight": 0.0673
-    },
-    {
-      "feature": "quiz_score_trend",
-      "weight": 0.0557
-    },
-    {
-      "feature": "mean_interval_days",
-      "weight": 0.0534
+      "feature": "pre_event_predicted_recall",
+      "weight": 0.1676
     },
     {
       "feature": "cramming_flag",
-      "weight": 0.039
+      "weight": 0.0826
+    },
+    {
+      "feature": "quiz_score_trend",
+      "weight": 0.0667
+    },
+    {
+      "feature": "last_quiz_score",
+      "weight": 0.0607
+    },
+    {
+      "feature": "rolling_quiz_avg_3",
+      "weight": 0.056
+    },
+    {
+      "feature": "days_since_last_review",
+      "weight": 0.0537
+    },
+    {
+      "feature": "study_consistency",
+      "weight": 0.0469
+    },
+    {
+      "feature": "prev_stability_days",
+      "weight": 0.0416
+    },
+    {
+      "feature": "mean_interval_days",
+      "weight": 0.0361
+    },
+    {
+      "feature": "failed_attempts",
+      "weight": 0.0358
+    },
+    {
+      "feature": "recent_cramming_intensity",
+      "weight": 0.0354
+    },
+    {
+      "feature": "has_response_time",
+      "weight": 0.0346
+    },
+    {
+      "feature": "mean_response_time_s",
+      "weight": 0.0332
+    },
+    {
+      "feature": "reviews_last_7d",
+      "weight": 0.0281
+    },
+    {
+      "feature": "difficulty",
+      "weight": 0.0205
+    },
+    {
+      "feature": "historical_question_difficulty",
+      "weight": 0.0205
+    },
+    {
+      "feature": "learner_topic_performance",
+      "weight": 0.0205
+    },
+    {
+      "feature": "reviews_last_30d",
+      "weight": 0.0196
+    },
+    {
+      "feature": "consecutive_successes",
+      "weight": 0.0192
+    },
+    {
+      "feature": "std_interval_days",
+      "weight": 0.0189
+    },
+    {
+      "feature": "self_rating_minus_score",
+      "weight": 0.0172
+    },
+    {
+      "feature": "historical_forgetting_rate",
+      "weight": 0.0126
+    },
+    {
+      "feature": "retrieval_success_rate",
+      "weight": 0.0126
+    },
+    {
+      "feature": "spacing_ratio",
+      "weight": 0.0103
+    },
+    {
+      "feature": "first_attempt_accuracy",
+      "weight": 0.0088
+    },
+    {
+      "feature": "has_self_rating",
+      "weight": 0.0079
+    },
+    {
+      "feature": "prev_interval_days",
+      "weight": 0.0074
     },
     {
       "feature": "review_count",
-      "weight": 0.0359
+      "weight": 0.0064
+    },
+    {
+      "feature": "median_interval_days",
+      "weight": 0.0056
+    },
+    {
+      "feature": "quiz_score_std",
+      "weight": 0.0053
+    },
+    {
+      "feature": "mean_quiz_score",
+      "weight": 0.0027
+    },
+    {
+      "feature": "has_hint_data",
+      "weight": 0.0026
+    },
+    {
+      "feature": "hint_usage_rate",
+      "weight": 0.0025
+    },
+    {
+      "feature": "has_quiz_history",
+      "weight": 0.0
+    },
+    {
+      "feature": "has_question_difficulty",
+      "weight": 0.0
     }
   ],
-  "split": {
-    "type": "chronological",
-    "train_rows": 5373,
-    "test_rows": 1792,
-    "train_end_date": "2026-09-23",
-    "test_start_date": "2026-09-23"
+  "permutation_importance": [
+    {
+      "feature": "pre_event_predicted_recall",
+      "brier_drop": 0.02608
+    },
+    {
+      "feature": "cramming_flag",
+      "brier_drop": 0.00887
+    },
+    {
+      "feature": "days_since_last_review",
+      "brier_drop": 0.00507
+    },
+    {
+      "feature": "quiz_score_trend",
+      "brier_drop": 0.00387
+    },
+    {
+      "feature": "study_consistency",
+      "brier_drop": 0.00334
+    },
+    {
+      "feature": "rolling_quiz_avg_3",
+      "brier_drop": 0.00311
+    },
+    {
+      "feature": "last_quiz_score",
+      "brier_drop": 0.00271
+    },
+    {
+      "feature": "mean_response_time_s",
+      "brier_drop": 0.00238
+    },
+    {
+      "feature": "recent_cramming_intensity",
+      "brier_drop": 0.002
+    },
+    {
+      "feature": "reviews_last_7d",
+      "brier_drop": 0.00168
+    },
+    {
+      "feature": "failed_attempts",
+      "brier_drop": 0.00154
+    },
+    {
+      "feature": "mean_interval_days",
+      "brier_drop": 0.00075
+    }
+  ],
+  "feature_ablation": {
+    "8_baseline_features": {
+      "val_brier": 0.2038,
+      "test_roc_auc": 0.7624,
+      "test_brier": 0.1961
+    },
+    "35_candidate_features": {
+      "val_brier": 0.2043,
+      "test_roc_auc": 0.7629,
+      "test_brier": 0.1959
+    }
   },
+  "rolling_temporal_validation": [
+    {
+      "fold": 1,
+      "train_rows": 2514,
+      "val_rows": 754,
+      "roc_auc": 0.735,
+      "brier_score": 0.2062
+    },
+    {
+      "fold": 2,
+      "train_rows": 3268,
+      "val_rows": 755,
+      "roc_auc": 0.7766,
+      "brier_score": 0.1905
+    },
+    {
+      "fold": 3,
+      "train_rows": 4023,
+      "val_rows": 1006,
+      "roc_auc": 0.7829,
+      "brier_score": 0.1887
+    }
+  ],
   "features": [
     "days_since_last_review",
     "review_count",
@@ -235,47 +657,89 @@
     "quiz_score_trend",
     "difficulty",
     "self_rating_minus_score",
-    "cramming_flag"
+    "cramming_flag",
+    "prev_interval_days",
+    "median_interval_days",
+    "std_interval_days",
+    "spacing_ratio",
+    "reviews_last_7d",
+    "reviews_last_30d",
+    "mean_quiz_score",
+    "rolling_quiz_avg_3",
+    "quiz_score_std",
+    "consecutive_successes",
+    "failed_attempts",
+    "first_attempt_accuracy",
+    "has_quiz_history",
+    "prev_stability_days",
+    "pre_event_predicted_recall",
+    "historical_forgetting_rate",
+    "retrieval_success_rate",
+    "recent_cramming_intensity",
+    "study_consistency",
+    "has_self_rating",
+    "hint_usage_rate",
+    "has_hint_data",
+    "mean_response_time_s",
+    "has_response_time",
+    "historical_question_difficulty",
+    "has_question_difficulty",
+    "learner_topic_performance"
   ],
-  "models": {
-    "Ebbinghaus Baseline": {
-      "roc_auc": 0.6777,
-      "brier_score": 0.2731,
-      "ece": 0.1998
-    },
-    "LogisticRegression": {
-      "roc_auc": 0.7481,
-      "brier_score": 0.2048,
-      "ece": 0.0433
-    },
-    "GradientBoosting": {
-      "roc_auc": 0.7538,
-      "brier_score": 0.2018,
-      "ece": 0.0193
-    }
-  },
   "leakage_audit": {
-    "max_single_feature_auc": 0.6597,
-    "strongest_single_feature": "last_quiz_score",
+    "max_single_feature_auc": 0.6938,
+    "strongest_single_feature": "pre_event_predicted_recall",
     "single_feature_aucs": {
-      "days_since_last_review": 0.6264,
-      "review_count": 0.5246,
-      "mean_interval_days": 0.5843,
-      "last_quiz_score": 0.6597,
-      "quiz_score_trend": 0.5496,
-      "difficulty": 0.6264,
-      "self_rating_minus_score": 0.544,
-      "cramming_flag": 0.5004
+      "days_since_last_review": 0.6472,
+      "review_count": 0.5172,
+      "mean_interval_days": 0.5308,
+      "last_quiz_score": 0.6757,
+      "quiz_score_trend": 0.5904,
+      "difficulty": 0.6273,
+      "self_rating_minus_score": 0.5487,
+      "cramming_flag": 0.5442,
+      "prev_interval_days": 0.5465,
+      "median_interval_days": 0.5309,
+      "std_interval_days": 0.5078,
+      "spacing_ratio": 0.615,
+      "reviews_last_7d": 0.6042,
+      "reviews_last_30d": 0.5338,
+      "mean_quiz_score": 0.6576,
+      "rolling_quiz_avg_3": 0.6583,
+      "quiz_score_std": 0.5048,
+      "consecutive_successes": 0.6469,
+      "failed_attempts": 0.5994,
+      "first_attempt_accuracy": 0.5815,
+      "has_quiz_history": 0.5,
+      "prev_stability_days": 0.6227,
+      "pre_event_predicted_recall": 0.6938,
+      "historical_forgetting_rate": 0.6283,
+      "retrieval_success_rate": 0.6283,
+      "recent_cramming_intensity": 0.5438,
+      "study_consistency": 0.5078,
+      "has_self_rating": 0.5018,
+      "hint_usage_rate": 0.5465,
+      "has_hint_data": 0.5121,
+      "mean_response_time_s": 0.5649,
+      "has_response_time": 0.508,
+      "historical_question_difficulty": 0.6273,
+      "has_question_difficulty": 0.5,
+      "learner_topic_performance": 0.5362
     },
     "stochastic_target_verified": true,
-    "ebbinghaus_threshold_accuracy": 0.6152,
-    "mixed_outcome_feature_groups": 143
+    "ebbinghaus_threshold_accuracy": 0.6266
   },
-  "notes": "GradientBoosting outperforms the Ebbinghaus baseline on this synthetic chronological test split (ROC-AUC +0.0761, Brier improvement 0.0713, ECE=0.0193).",
+  "dependency_versions": {
+    "python": "3.14.3",
+    "scikit_learn": "1.10.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
+  },
+  "notes": "LogisticRegression outperforms Ebbinghaus on learner-disjoint synthetic test data (ROC-AUC +0.0631, Brier improvement 0.0686, ECE=0.0228).",
   "limitations": [
-    "Trained on synthetic learner histories only (1,600 simulated trajectories); NOT validated on real students.",
-    "Do not claim real-world retention gains without longitudinal validation.",
-    "Label reflects simulated recall outcome with latent learner/topic multipliers and logistic noise.",
-    "Re-train on anonymized real learner logs before production use."
+    "Trained on synthetic learner histories only; NOT validated on real students.",
+    "Do not claim real-world retention accuracy without longitudinal evaluation on real data.",
+    "Label reflects simulated recall outcome with latent learner/topic traits and stochastic noise."
   ]
 }

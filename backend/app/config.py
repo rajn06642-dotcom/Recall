@@ -27,11 +27,11 @@ load_dotenv(BACKEND_ROOT / ".env", override=False)
 
 
 def _resolve_ml_artifact(filename: str) -> Path:
-    """Look inside backend/ml/artifacts first (Cloud Run), then repo ml/artifacts."""
-    backend_candidate = BACKEND_ROOT / "ml" / "artifacts" / filename
-    if backend_candidate.exists():
-        return backend_candidate
-    return PROJECT_ROOT / "ml" / "artifacts" / filename
+    """Resolve authoritative `ml/artifacts` first, falling back to `backend/ml/artifacts` in containers."""
+    repo_candidate = PROJECT_ROOT / "ml" / "artifacts" / filename
+    if repo_candidate.exists():
+        return repo_candidate
+    return BACKEND_ROOT / "ml" / "artifacts" / filename
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -125,14 +125,14 @@ def load_settings() -> Settings:
     extra_keys = tuple(k.strip() for k in keys_env.split(",") if k.strip())
     primary_key = (os.getenv("GEMINI_API_KEY") or "").strip() or (extra_keys[0] if extra_keys else None)
 
-    return Settings(
+    settings = Settings(
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
         google_cloud_project=os.getenv("GOOGLE_CLOUD_PROJECT") or None,
         google_cloud_location=os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1"),
         gemini_api_key=primary_key,
         gemini_api_keys=extra_keys,
-        gemini_timeout_seconds=int(os.getenv("GEMINI_TIMEOUT_SECONDS", "30")),
-        gemini_max_retries=int(os.getenv("GEMINI_MAX_RETRIES", "2")),
+        gemini_timeout_seconds=max(5, int(os.getenv("GEMINI_TIMEOUT_SECONDS", "30"))),
+        gemini_max_retries=max(0, int(os.getenv("GEMINI_MAX_RETRIES", "2"))),
         db_path=db_path,
         ml_model_path=ml_model_path,
         ml_metrics_path=ml_metrics_path,
@@ -146,3 +146,8 @@ def load_settings() -> Settings:
         mongodb_db_name=(os.getenv("MONGODB_DB_NAME") or "recall_db").strip() or "recall_db",
         google_client_id=(os.getenv("GOOGLE_CLIENT_ID") or "").strip() or None,
     )
+    if not (0.0 < settings.target_recall_threshold < 1.0):
+        raise ValueError("TARGET_RECALL_THRESHOLD must be strictly between 0 and 1.")
+    if settings.min_stability_days <= 0 or settings.min_stability_days > settings.max_stability_days:
+        raise ValueError("MIN_STABILITY_DAYS must be > 0 and <= MAX_STABILITY_DAYS.")
+    return settings

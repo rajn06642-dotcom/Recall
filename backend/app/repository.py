@@ -49,6 +49,15 @@ def _connect(db_path: Path) -> Iterator[sqlite3.Connection]:
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.executescript(
         """
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            version TEXT PRIMARY KEY,
+            applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT OR IGNORE INTO schema_migrations (version) VALUES ('v1_core_tables');
+        INSERT OR IGNORE INTO schema_migrations (version) VALUES ('v2_kp_multi_student');
+        INSERT OR IGNORE INTO schema_migrations (version) VALUES ('v3_learner_profiles_and_topic_states');
+        INSERT OR IGNORE INTO schema_migrations (version) VALUES ('v4_security_and_indexes');
+        INSERT OR IGNORE INTO schema_migrations (version) VALUES ('v5_model_monitoring_and_consent');
         CREATE TABLE IF NOT EXISTS topics (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             subject TEXT NOT NULL,
@@ -191,6 +200,52 @@ def _connect(db_path: Path) -> Iterator[sqlite3.Connection]:
             created_at TEXT NOT NULL,
             FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS learner_profiles (
+            student_id TEXT PRIMARY KEY,
+            profile_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS topic_memory_states (
+            student_id TEXT NOT NULL,
+            topic_id TEXT NOT NULL,
+            level TEXT NOT NULL,
+            state_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (student_id, topic_id, level),
+            FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_kp_attempts_student_date ON kp_attempts(student_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_kp_plan_student_comp ON kp_plan_items(student_id, completed);
+        CREATE INDEX IF NOT EXISTS idx_kp_sessions_student ON kp_learning_sessions(student_id);
+        CREATE INDEX IF NOT EXISTS idx_kp_recs_student ON kp_recommendations(student_id);
+        CREATE TABLE IF NOT EXISTS learner_consent (
+            student_id TEXT PRIMARY KEY,
+            consent_granted INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS prediction_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            learner_pseudonym TEXT NOT NULL,
+            topic_id TEXT NOT NULL,
+            level TEXT NOT NULL,
+            prediction_timestamp TEXT NOT NULL,
+            scheduled_horizon_days REAL NOT NULL,
+            model_version TEXT NOT NULL,
+            feature_snapshot_json TEXT NOT NULL,
+            formula_prediction REAL NOT NULL,
+            ml_prediction REAL,
+            final_prediction REAL NOT NULL,
+            relevant_review_events_json TEXT NOT NULL,
+            data_source TEXT NOT NULL DEFAULT 'real_consented',
+            attempt_kind TEXT,
+            actual_outcome INTEGER,
+            actual_score_pct REAL,
+            assessment_timestamp TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_pred_logs_pseudo_topic ON prediction_logs(learner_pseudonym, topic_id, level, assessment_timestamp);
+        CREATE INDEX IF NOT EXISTS idx_pred_logs_source_status ON prediction_logs(data_source, actual_outcome);
         """
     )
     try:
@@ -798,11 +853,20 @@ def list_kp_attempts(db_path: Path, student_id: str) -> list[dict[str, object]]:
         return mongo_store.list_kp_attempts(student_id)
     with _connect(db_path) as conn:
         rows = conn.execute(
-            "SELECT id, topic_id, level, accuracy, correct_answers, total_questions, created_at "
+            "SELECT id, topic_id, level, accuracy, correct_answers, total_questions, created_at, payload_json "
             "FROM kp_attempts WHERE student_id = ? ORDER BY created_at ASC",
             (student_id,),
         ).fetchall()
-    return [dict(row) for row in rows]
+    out: list[dict[str, object]] = []
+    for row in rows:
+        item = dict(row)
+        raw_payload = item.pop("payload_json", None)
+        try:
+            item["payload"] = json.loads(raw_payload) if raw_payload else {}
+        except Exception:
+            item["payload"] = {}
+        out.append(item)
+    return out
 
 
 def store_generated_quiz(
@@ -1094,3 +1158,239 @@ def delete_student_account(db_path: Path, student_id: str) -> None:
     with _connect(db_path) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
+
+
+def save_learner_profile(db_path: Path, student_id: str, profile: dict[str, object], updated_at_iso: str) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.save_learner_profile(student_id, profile, updated_at_iso)
+        return
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO learner_profiles (student_id, profile_json, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(student_id) DO UPDATE SET profile_json=excluded.profile_json, updated_at=excluded.updated_at",
+            (student_id, json.dumps(profile), updated_at_iso),
+        )
+
+
+def get_learner_profile(db_path: Path, student_id: str) -> dict[str, object] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_learner_profile(student_id)
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT profile_json FROM learner_profiles WHERE student_id = ?", (student_id,)
+        ).fetchone()
+    return json.loads(row["profile_json"]) if row else None
+
+
+def save_topic_memory_state(
+    db_path: Path,
+    student_id: str,
+    topic_id: str,
+    level: str,
+    state_data: dict[str, object],
+    updated_at_iso: str,
+) -> None:
+    if mongo_store.is_mongo_enabled():
+        mongo_store.save_topic_memory_state(student_id, topic_id, level, state_data, updated_at_iso)
+        return
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO topic_memory_states (student_id, topic_id, level, state_json, updated_at) "
+            "VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(student_id, topic_id, level) DO UPDATE SET "
+            "state_json=excluded.state_json, updated_at=excluded.updated_at",
+            (student_id, topic_id, level, json.dumps(state_data), updated_at_iso),
+        )
+
+
+def get_topic_memory_state(
+    db_path: Path, student_id: str, topic_id: str, level: str
+) -> dict[str, object] | None:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_topic_memory_state(student_id, topic_id, level)
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT state_json FROM topic_memory_states WHERE student_id = ? AND topic_id = ? AND level = ?",
+            (student_id, topic_id, level),
+        ).fetchone()
+    return json.loads(row["state_json"]) if row else None
+
+
+def list_topic_memory_states(db_path: Path, student_id: str) -> list[dict[str, object]]:
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.list_topic_memory_states(student_id)
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT state_json FROM topic_memory_states WHERE student_id = ?", (student_id,)
+        ).fetchall()
+    return [json.loads(r["state_json"]) for r in rows]
+
+
+def get_plan_completion_stats(db_path: Path, student_id: str) -> tuple[int, int]:
+    """Return (completed_count, total_count) for student's revision plan items."""
+    if mongo_store.is_mongo_enabled():
+        return mongo_store.get_plan_completion_stats(student_id)
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS done, COUNT(*) AS total "
+            "FROM kp_plan_items WHERE student_id = ?",
+            (student_id,),
+        ).fetchone()
+    if not row or not row["total"]:
+        return 0, 0
+    return int(row["done"] or 0), int(row["total"])
+
+
+def set_learner_consent(
+    db_path: Path,
+    student_id: str,
+    consent_granted: bool,
+    updated_at_iso: str,
+) -> dict[str, object]:
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO learner_consent (student_id, consent_granted, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(student_id) DO UPDATE SET consent_granted=excluded.consent_granted, updated_at=excluded.updated_at",
+            (student_id, 1 if consent_granted else 0, updated_at_iso),
+        )
+    return {"student_id": student_id, "consent_granted": bool(consent_granted), "updated_at": updated_at_iso}
+
+
+def get_learner_consent(db_path: Path, student_id: str) -> dict[str, object]:
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT consent_granted, updated_at FROM learner_consent WHERE student_id = ?",
+            (student_id,),
+        ).fetchone()
+    if not row:
+        return {"student_id": student_id, "consent_granted": False, "updated_at": None}
+    return {
+        "student_id": student_id,
+        "consent_granted": bool(row["consent_granted"]),
+        "updated_at": row["updated_at"],
+    }
+
+
+def insert_prediction_log(db_path: Path, entry: dict[str, object]) -> int:
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO prediction_logs (
+                learner_pseudonym, topic_id, level, prediction_timestamp,
+                scheduled_horizon_days, model_version, feature_snapshot_json,
+                formula_prediction, ml_prediction, final_prediction,
+                relevant_review_events_json, data_source, attempt_kind,
+                actual_outcome, actual_score_pct, assessment_timestamp
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(entry["learner_pseudonym"]),
+                str(entry["topic_id"]),
+                str(entry["level"]),
+                str(entry["prediction_timestamp"]),
+                float(entry["scheduled_horizon_days"]),
+                str(entry["model_version"]),
+                json.dumps(entry.get("feature_snapshot") or {}),
+                float(entry["formula_prediction"]),
+                float(entry["ml_prediction"]) if entry.get("ml_prediction") is not None else None,
+                float(entry["final_prediction"]),
+                json.dumps(entry.get("relevant_review_events") or {}),
+                str(entry.get("data_source") or "real_consented"),
+                entry.get("attempt_kind"),
+                int(entry["actual_outcome"]) if entry.get("actual_outcome") is not None else None,
+                float(entry["actual_score_pct"]) if entry.get("actual_score_pct") is not None else None,
+                entry.get("assessment_timestamp"),
+            ),
+        )
+        return int(cur.lastrowid or 0)
+
+
+def resolve_latest_prediction_log(
+    db_path: Path,
+    *,
+    learner_pseudonym: str,
+    topic_id: str,
+    level: str,
+    actual_outcome: int,
+    actual_score_pct: float,
+    assessment_timestamp: str,
+    attempt_kind: str,
+) -> bool:
+    """Attach an observed outcome to the most recent unresolved prediction for this unit."""
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT id, prediction_timestamp FROM prediction_logs
+            WHERE learner_pseudonym = ? AND topic_id = ? AND level = ?
+              AND actual_outcome IS NULL
+            ORDER BY id DESC LIMIT 1
+            """,
+            (learner_pseudonym, topic_id, level),
+        ).fetchone()
+        if not row:
+            return False
+        conn.execute(
+            """
+            UPDATE prediction_logs
+            SET actual_outcome = ?, actual_score_pct = ?, assessment_timestamp = ?, attempt_kind = ?
+            WHERE id = ?
+            """,
+            (int(actual_outcome), float(actual_score_pct), str(assessment_timestamp), str(attempt_kind), int(row["id"])),
+        )
+    return True
+
+
+def list_prediction_logs(
+    db_path: Path,
+    *,
+    data_source: str | None = None,
+    only_resolved: bool = False,
+    limit: int = 5000,
+) -> list[dict[str, object]]:
+    clauses: list[str] = []
+    params: list[object] = []
+    if data_source and data_source != "all":
+        clauses.append("data_source = ?")
+        params.append(data_source)
+    if only_resolved:
+        clauses.append("actual_outcome IS NOT NULL")
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    params.append(max(1, min(int(limit), 20000)))
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            f"SELECT * FROM prediction_logs {where_sql} ORDER BY id DESC LIMIT ?",
+            tuple(params),
+        ).fetchall()
+    out: list[dict[str, object]] = []
+    for r in rows:
+        out.append(
+            {
+                "id": int(r["id"]),
+                "learner_pseudonym": r["learner_pseudonym"],
+                "topic_id": r["topic_id"],
+                "level": r["level"],
+                "prediction_timestamp": r["prediction_timestamp"],
+                "scheduled_horizon_days": float(r["scheduled_horizon_days"]),
+                "model_version": r["model_version"],
+                "feature_snapshot": json.loads(r["feature_snapshot_json"]),
+                "formula_prediction": float(r["formula_prediction"]),
+                "ml_prediction": float(r["ml_prediction"]) if r["ml_prediction"] is not None else None,
+                "final_prediction": float(r["final_prediction"]),
+                "relevant_review_events": json.loads(r["relevant_review_events_json"]),
+                "data_source": r["data_source"],
+                "attempt_kind": r["attempt_kind"],
+                "actual_outcome": int(r["actual_outcome"]) if r["actual_outcome"] is not None else None,
+                "actual_score_pct": float(r["actual_score_pct"]) if r["actual_score_pct"] is not None else None,
+                "assessment_timestamp": r["assessment_timestamp"],
+            }
+        )
+    return out
+
+
+def delete_prediction_logs_for_pseudonym(db_path: Path, learner_pseudonym: str) -> int:
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            "DELETE FROM prediction_logs WHERE learner_pseudonym = ?",
+            (learner_pseudonym,),
+        )
+        return int(cur.rowcount or 0)

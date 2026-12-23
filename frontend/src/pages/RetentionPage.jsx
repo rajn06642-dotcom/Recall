@@ -147,6 +147,7 @@ export default function RetentionPage() {
               <ForgettingCurveChart
                 curve={prediction.curve || []}
                 todayDay={prediction.today_day ?? 0}
+                targetPct={70}
               />
             </Card>
 
@@ -167,9 +168,15 @@ export default function RetentionPage() {
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[10px] text-[var(--text-muted)]">
                   {prediction.risk_source ? <SourceBadge source={prediction.risk_source} /> : null}
+                  {prediction.evidence_quality ? <Badge tone="neutral">Evidence: {prediction.evidence_quality}</Badge> : null}
                   {prediction.stability_days ? <Badge tone="neutral">S = {prediction.stability_days}d</Badge> : null}
                   {prediction.next_review_at ? <Badge tone="cyan">Next: {prediction.next_review_at}</Badge> : null}
                 </div>
+                {prediction.ml_weight != null ? (
+                  <p className="text-[11px] text-[var(--text-muted)] pt-1">
+                    Blend weights: {Math.round((prediction.formula_weight ?? 1) * 100)}% formula / {Math.round((prediction.ml_weight ?? 0) * 100)}% ML
+                  </p>
+                ) : null}
               </div>
             </Card>
           </div>
@@ -179,11 +186,21 @@ export default function RetentionPage() {
               <div>
                 <h2 className="text-base font-semibold text-[var(--text)]">Why is this risky?</h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Top contributing model features for {LEVELS[selectedLevel].label} level
+                  Evidence from your learning history &amp; top model features for {LEVELS[selectedLevel].label} level
                 </p>
               </div>
               <Badge tone="cyan">Feature weights</Badge>
             </div>
+            {prediction.explanation_factors?.length ? (
+              <ul className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3.5 text-xs text-[var(--text)]">
+                {prediction.explanation_factors.map((reason) => (
+                  <li key={reason} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent-cyan)] shrink-0" />
+                    <span>{reason}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <FeatureImportanceBars features={prediction.feature_importance || []} />
           </Card>
 
@@ -192,8 +209,8 @@ export default function RetentionPage() {
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               The retention curve models memory decay as <code>R(t) = exp(-t / S)</code>, where <strong>S</strong> is estimated stability in days (currently{' '}
               <strong className="text-[var(--text)] tabular-nums">{prediction.stability_days ?? '—'} days</strong>).
-              To keep recall above the target review threshold (<strong>80%</strong>), the next review is computed as{' '}
-              <code>t* = -S · ln(0.80)</code>
+              To keep recall above the target review threshold (<strong>70%</strong>), the next review is computed from the hybrid prediction curve (baseline{' '}
+              <code>t* = -S · ln(0.70)</code>)
               {prediction.next_review_at ? (
                 <>
                   {' '}→ scheduled on <strong className="text-[var(--accent-cyan)]">{prediction.next_review_at}</strong>.

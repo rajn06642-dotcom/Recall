@@ -1304,3 +1304,27 @@ select {
     margin-top: auto;
   }
 }
+
+
+:root, [data-theme="light"] {
+  --paper: #f7f8fc;
+  --paper-bright: #ffffff;
+  --paper-side: #eef0f8;
+  --ink: #1e2033;
+  --muted: #676b80;
+  --line: #e2e4ef;
+  --line-dark: #c9ccdd;
+  --moss: #4f46e5;
+  --moss-light: #ecebfd;
+  --accent-cyan-soft: rgba(79, 70, 229, 0.12);
+}
+
+[data-theme="dark"] {
+  --paper: #11121a;
+  --paper-bright: #1a1c27;
+  --paper-side: #161722;
+  --ink: #eef0fa;
+  --muted: #9da1b8;
+  --moss: #6366f1;
+  --moss-light: rgba(99, 102, 241, 0.18);
+}

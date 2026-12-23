@@ -58,8 +58,33 @@ def get_mongo_db(uri: str | None = None, db_name: str | None = None) -> Any:
         unique=True,
     )
     db["topics"].create_index([("subject", ASCENDING), ("title", ASCENDING)], unique=True)
+    db["learner_profiles"].create_index([("student_id", ASCENDING)], unique=True)
+    db["topic_memory_states"].create_index(
+        [("student_id", ASCENDING), ("topic_id", ASCENDING), ("level", ASCENDING)],
+        unique=True,
+    )
+    db["schema_migrations"].update_one(
+        {"version": "v3_learner_profiles_and_topic_states"},
+        {"$setOnInsert": {"version": "v3_learner_profiles_and_topic_states", "applied_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
+    db["schema_migrations"].update_one(
+        {"version": "v2_kp_multi_student_indexes"},
+        {"$setOnInsert": {"version": "v2_kp_multi_student_indexes", "applied_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
     _CLIENT_CACHE[key] = client
     return db
+
+
+def close_mongo_clients() -> None:
+    """Close cached MongoClient connections cleanly on application shutdown."""
+    for client in list(_CLIENT_CACHE.values()):
+        try:
+            client.close()
+        except Exception:
+            pass
+    _CLIENT_CACHE.clear()
 
 
 def _to_iso_date(value: date | str) -> str:
@@ -505,7 +530,7 @@ def list_kp_attempts(student_id: str) -> list[dict[str, object]]:
         get_mongo_db()["kp_attempts"]
         .find(
             {"student_id": student_id},
-            {"_id": 0, "payload": 0},
+            {"_id": 0},
         )
         .sort("created_at", 1)
     )
@@ -742,6 +767,52 @@ def delete_student_account(student_id: str) -> None:
         "kp_recommendations",
         "kp_learning_sessions",
         "kp_feedback",
+        "learner_profiles",
+        "topic_memory_states",
     ):
         db[coll_name].delete_many({"student_id": student_id})
     db["students"].delete_one({"id": student_id})
+
+
+def save_learner_profile(student_id: str, profile: dict[str, object], updated_at_iso: str) -> None:
+    get_mongo_db()["learner_profiles"].replace_one(
+        {"student_id": student_id},
+        {"student_id": student_id, "profile": profile, "updated_at": updated_at_iso},
+        upsert=True,
+    )
+
+
+def get_learner_profile(student_id: str) -> dict[str, object] | None:
+    doc = get_mongo_db()["learner_profiles"].find_one({"student_id": student_id}, {"_id": 0})
+    return dict(doc["profile"]) if doc and isinstance(doc.get("profile"), dict) else None
+
+
+def save_topic_memory_state(
+    student_id: str, topic_id: str, level: str, state_data: dict[str, object], updated_at_iso: str
+) -> None:
+    get_mongo_db()["topic_memory_states"].replace_one(
+        {"student_id": student_id, "topic_id": topic_id, "level": level},
+        {"student_id": student_id, "topic_id": topic_id, "level": level, "state": state_data, "updated_at": updated_at_iso},
+        upsert=True,
+    )
+
+
+def get_topic_memory_state(student_id: str, topic_id: str, level: str) -> dict[str, object] | None:
+    doc = get_mongo_db()["topic_memory_states"].find_one(
+        {"student_id": student_id, "topic_id": topic_id, "level": level}, {"_id": 0}
+    )
+    return dict(doc["state"]) if doc and isinstance(doc.get("state"), dict) else None
+
+
+def list_topic_memory_states(student_id: str) -> list[dict[str, object]]:
+    docs = get_mongo_db()["topic_memory_states"].find({"student_id": student_id}, {"_id": 0, "state": 1})
+    return [dict(d["state"]) for d in docs if isinstance(d.get("state"), dict)]
+
+
+def get_plan_completion_stats(student_id: str) -> tuple[int, int]:
+    coll = get_mongo_db()["kp_plan_items"]
+    total = coll.count_documents({"student_id": student_id})
+    if total == 0:
+        return 0, 0
+    done = coll.count_documents({"student_id": student_id, "completed": True})
+    return int(done), int(total)

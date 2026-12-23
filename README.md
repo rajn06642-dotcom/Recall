@@ -1,78 +1,144 @@
-# Recall — Study Notes, Retention Predictor & Revision Companion
+# Knowledge Plus (Recall) — AI-Based Knowledge Retention Predictor & Adaptive Learning System
 
-Recall is a full-stack **Hybrid AI learning platform** that combines deterministic memory science (Ebbinghaus forgetting curves), a calibrated ML recall model, and Gemini-powered study planning & blind-verified quizzes inside a calm editorial workspace.
+Knowledge Plus combines an adaptive mathematical forgetting-curve engine, a calibrated machine learning retention predictor, an adaptive spaced-repetition scheduler, and Gemini-powered quiz/study assistance inside a React + FastAPI application.
 
-## Project Structure
-
-```text
-knowledge-retention-predictor/
-├── backend/                  # FastAPI REST API + AI & ML services
-│   ├── app/
-│   │   ├── api/              # Route handlers (auth, dashboard, quiz, plan, retention, evaluation)
-│   │   ├── genai/            # Gemini client, planner, blind-verified quiz generator, prompts/
-│   │   ├── services/         # Retention formula, ML blend, catalog loader, JWT auth
-│   │   ├── config.py         # Environment settings
-│   │   ├── main.py           # FastAPI entrypoint, CORS, startup seeding
-│   │   ├── repository.py     # SQLite data-access layer
-│   │   └── schemas.py        # Pydantic request/response models
-│   ├── content/              # Topic metadata & graded question bank (4 topics × 3 levels)
-│   ├── ml/artifacts/         # Packaged model.joblib & metrics.json for deployment
-│   ├── scripts/              # Demo seeders, Gemini health check, live evaluation
-│   ├── tests/                # Pytest suite + API contract snapshots
-│   ├── Dockerfile            # Production container (Cloud Run / Render)
-│   └── requirements.txt      # Backend Python dependencies
-├── frontend/                 # React + Vite + Tailwind + Recharts UI (Recall theme)
-│   ├── src/
-│   │   ├── components/       # Layout shell, charts, UI primitives, feature widgets
-│   │   ├── context/          # Auth, Theme, Toast, ErrorBar providers
-│   │   ├── pages/            # Landing, Login/Register, Dashboard, Topics, Quiz, Planner, Evaluation
-│   │   ├── services/         # API client (supports VITE_USE_MOCKS=true|false|hybrid)
-│   │   └── utils/            # Formatters and risk helpers
-│   ├── .env.example          # Frontend env template (VITE_API_URL, VITE_USE_MOCKS)
-│   └── vercel.json           # SPA rewrite rules for Vercel
-├── ml/                       # Synthetic dataset generator, model training & calibration evaluation
-│   ├── generate_synthetic.py
-│   ├── train.py
-│   ├── evaluate.py
-│   └── artifacts/            # Trained model.joblib, metrics.json, calibration_plot.png
-├── data/                     # Local SQLite database (gitignored)
-├── reports/                  # Evaluation report (evaluation.md)
-├── .env.example              # Backend env template
-├── DEPLOY.md                 # Cloud Run / Render + Vercel deployment guide
-└── docker-compose.yml        # Local full-stack container setup
+```mermaid
+flowchart LR
+    UI["React + Vite Frontend\n(frontend/)"] -->|REST + JWT| API["FastAPI Backend\n(backend/app/)"]
+    API --> AUTH["Auth & Rate Limiters\n(PBKDF2 + JWT)"]
+    API --> RET["Adaptive Retention Engine\n(retention.py)"]
+    API --> ML["Hybrid ML Service\n(ml_service.py)"]
+    API --> SCHED["Adaptive Scheduler\n(scheduler.py)"]
+    API --> GENAI["Gemini Client + Verifier\n(fallback to local bank)"]
+    API --> REPO["Repository Layer\n(repository.py)"]
+    REPO --> DB[("SQLite / MongoDB Atlas")]
+    ML --> ART["Validated ML Artifacts\n(ml/artifacts/)"]
 ```
 
-## Quick Start (Local Development)
+---
 
-### 1. Backend (FastAPI on `:8000`)
+## 1. Required Software Versions
+
+- **Python:** `3.12+` (tested on `3.12-slim` in Docker and `3.14.3` on Windows)
+- **Node.js:** `20+` LTS and **npm** `10+`
+- **Docker (optional):** Docker Desktop / Compose v2+
+
+---
+
+## 2. Quick Start on Windows
+
+### One-Click Launcher
+Double-click `start_all.bat` in the project root, or run from PowerShell:
 ```powershell
-cd backend
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\start_backend.ps1   # Terminal 1 -> http://127.0.0.1:8000
+.\start_frontend.ps1  # Terminal 2 -> http://localhost:5173
 ```
 
-### 2. Frontend (Vite on `:5173`)
+---
+
+## 3. Manual Setup (Clean Environment)
+
+### Python Environment Setup
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r backend\requirements.txt
+Copy-Item .env.example .env
+```
+
+### Frontend Installation
 ```powershell
 cd frontend
-npm install
-npm run dev -- --host 127.0.0.1 --port 5173
+npm ci
+Copy-Item .env.example .env
+cd ..
 ```
 
-Open **http://127.0.0.1:5173/** in your browser:
-- Click **Start your notebook** to register, or **Sign in** → **Continue as demo student** (`demo@knowledgepulse.ai` / `DemoPass123!`).
+### Database Configuration & Migrations
+- **SQLite (Default):** Controlled by `DATABASE_PATH` (default `data/retention.db`). On startup, `repository._connect()` automatically creates all tables and applies idempotent schema migrations recorded in `schema_migrations`:
+  - `v1_core_tables` (legacy `/api/*` topics, study logs, attempts, plans, flagged questions)
+  - `v2_kp_multi_student` (`students`, `kp_units`, `kp_attempts`, `kp_generated_quizzes`, `kp_plan_items`, `kp_learning_sessions`, `kp_recommendations`, `kp_feedback`)
+  - `v3_learner_profiles_and_topic_states` (`learner_profiles`, `topic_memory_states`)
+  - `v4_security_and_indexes` (student/date/completion query indexes)
+  - `v5_model_monitoring_and_consent` (`learner_consent`, `prediction_logs`)
+- **MongoDB Atlas (Optional):** Set `MONGODB_URI` and `MONGODB_DB_NAME` in `.env` to persist student/unit/attempt data across ephemeral container restarts.
 
-## ML Pipeline & Tests
+### Gemini API Configuration
+Set **either** `GEMINI_API_KEY` (and optional comma-separated `GEMINI_API_KEYS` backup keys; keys starting with `AQ.` automatically route via `vertexai=True`) **or** `GOOGLE_CLOUD_PROJECT` + `GOOGLE_CLOUD_LOCATION` in `.env`.
+If no key is configured or Gemini is unreachable, quiz generation and study planning automatically fall back to the local verified question bank and mathematical scheduler.
+
+---
+
+## 4. ML Pipeline (Dataset, Training, Evaluation, Retraining)
+
 ```powershell
-# Retrain & evaluate ML model (from project root)
-.\.venv\Scripts\python.exe -m ml.train
-.\.venv\Scripts\python.exe -m ml.evaluate
+# 1. Generate synthetic learner-topic dataset (ml/artifacts/synthetic_retention.csv)
+.venv\Scripts\python.exe -m ml.generate_synthetic
 
-# Run backend + contract test suite (59 tests)
-.\.venv\Scripts\python.exe -m pytest backend\tests -v
+# 2. Train, calibrate, and sync best model to backend/ml/artifacts/
+.venv\Scripts\python.exe -m ml.train
 
-# Verify Gemini API connectivity
-cd backend
-..\.venv\Scripts\python.exe -m scripts.check_gemini
+# 3. Evaluate 9 baselines/models and generate ml/artifacts/calibration_plot.png
+.venv\Scripts\python.exe -m ml.evaluate
+
+# 4. Offline candidate retraining, comparison, promotion & rollback
+.venv\Scripts\python.exe ml\retrain.py status
+.venv\Scripts\python.exe ml\retrain.py retrain --synthetic-events 12000
+.venv\Scripts\python.exe ml\retrain.py compare --version <candidate_version>
+.venv\Scripts\python.exe ml\retrain.py promote --version <candidate_version>
+.venv\Scripts\python.exe ml\retrain.py rollback
 ```
 
-## Deployment
-See [DEPLOY.md](DEPLOY.md) for step-by-step Cloud Run / Render + Vercel instructions.
+---
+
+## 5. Starting Backend & Frontend Manually
+
+```powershell
+# Backend (from backend/)
+cd backend
+..\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Frontend (from frontend/)
+cd frontend
+npm run dev -- --port 5173
+```
+
+---
+
+## 6. Docker Deployment
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+- Backend: `http://localhost:8000` (`GET /api/health`)
+- Frontend: `http://localhost:5173`
+
+---
+
+## 7. Running Tests
+
+```powershell
+# Full backend, ML, security, contract & monitoring suite (isolated temp DBs)
+.venv\Scripts\python.exe -m pytest backend\tests -q
+
+# Frontend production build check
+cd frontend
+npm run build
+```
+
+---
+
+## 8. Troubleshooting
+
+- **`vite` not recognized / `EPERM` on `npm ci` (Windows):** Stop any running Vite dev server holding a lock on `lightningcss`, then run `npm ci`.
+- **ML model shows `"none (formula fallback)"`:** Run `python -m ml.train` (or `python ml/sync_artifacts.py`) so `backend/ml/artifacts/model.joblib` exists.
+- **CORS blocked in browser:** Ensure your frontend origin (e.g. `http://localhost:5173` or `https://your-app.vercel.app`) is listed in `ALLOWED_ORIGINS` (wildcard `*` is stripped when credentials are enabled).
+- **Gemini returns fallback:** Verify `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env` and run `python backend/scripts/check_gemini.py`.
+
+---
+
+## 9. Model Limitations
+
+- The active ML model (`LogisticRegression-v2-20261223`, 35 features) is trained exclusively on **synthetic** learner trajectories (`1,600` histories). Real-world predictive accuracy is not claimed until sufficient consented real-world `first_unassisted` assessments (`>= 50` samples) are logged via `prediction_logs`.
+- See `docs/` (`ARCHITECTURE.md`, `MATHEMATICAL_MODEL.md`, `MACHINE_LEARNING.md`, `API_REFERENCE.md`, `DATABASE_SCHEMA.md`, `USER_GUIDE.md`, `MODEL_CARD.md`, `FUTURE_IMPROVEMENTS.md`) for full technical details.

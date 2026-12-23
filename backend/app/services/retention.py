@@ -1,32 +1,25 @@
-"""Heuristic knowledge retention engine (pure Python, zero LLM calls).
+"""Adaptive knowledge retention engine (pure Python, zero LLM calls).
 
-Mathematical model:
-    R(t) = exp(-t / S)
-where:
-    - R(t): predicted recall probability in (0, 1]
-    - t:    elapsed days since the last study/revision/quiz event (>= 0)
-    - S:    memory stability in days (higher S = slower forgetting)
+Provides two forgetting-curve models sharing a unified replay & evaluation interface:
+1. Baseline Exponential (Ebbinghaus):
+       R(t, S) = exp(-t / S)
+   Threshold crossing:
+       t* = -S * ln(threshold)
+
+2. Candidate Power-Law (FSRS-inspired, custom heuristic coefficients):
+       R(t, S) = (1 + F * t / S)^(-w)
+   with w = 0.5 and F = 19/81 (~0.234568) so R(S, S) = 0.90.
+   Threshold crossing:
+       t* = (S / F) * (threshold^(-1/w) - 1)
+
+NOTE: The power-law curve and stability update rules are FSRS-inspired custom
+heuristics calibrated for this MVP—they are NOT fitted FSRS-4.5/FSRS-5 weights.
 
 Risk tiers (fixed cutoffs):
     - Critical: R < 0.50
     - At Risk:  0.50 <= R < 0.70
     - Stable:   0.70 <= R <= 0.85
     - Mastered: R > 0.85
-
-Forgetting window:
-    Date when R(t) crosses `threshold` (default 0.70):
-        t_cross = -S * ln(threshold)
-        forgetting_window_date = last_revision_date + t_cross days
-
-Stability update rule (calibrated, transparent, parameterized heuristic):
-    - Starts from a larger base stability (S0 = 8.0 days for difficulty 3).
-    - Each subsequent review adjusts S using:
-        * A repetition-count spacing bonus (+6% per prior review, capped at +30%)
-        * A difficulty factor (harder topics 1-5 grow slightly slower)
-        * A quiz score or self-rating multiplier (strong quizzes boost S faster;
-          weak quizzes still lower S gently instead of collapsing recall overnight)
-    NOTE: These coefficients are heuristics for the MVP, not fitted on real
-    longitudinal learner logs.
 """
 
 from __future__ import annotations
@@ -34,8 +27,14 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Literal
 
 from app.schemas import RiskTier
+
+RETENTION_ENGINE_VERSION = "adaptive-v2.0"
+
+ModelType = Literal["exponential", "power_law"]
+PointType = Literal["observed_quiz", "estimated_historical", "predicted_future"]
 
 # Risk tier ordering helper (lower index = higher urgency)
 RISK_PRIORITY: dict[RiskTier, int] = {
@@ -45,11 +44,17 @@ RISK_PRIORITY: dict[RiskTier, int] = {
     "Mastered": 3,
 }
 
+# Power-law constants: F = (0.9^(-2) - 1) = 19/81 so R(S, S) = 0.90 when w = 0.5
+POWER_LAW_DECAY_EXPONENT = 0.5
+POWER_LAW_SCALE_FACTOR = (0.9 ** (-1.0 / POWER_LAW_DECAY_EXPONENT)) - 1.0  # 19/81
+
 
 @dataclass(frozen=True)
 class RetentionParams:
     """Parameterized heuristic constants for memory decay and stability."""
 
+    model_version: str = RETENTION_ENGINE_VERSION
+    model_type: ModelType = "exponential"
     default_initial_stability: float = 8.0
     min_stability_days: float = 1.0
     max_stability_days: float = 180.0
@@ -64,25 +69,77 @@ class RetentionParams:
     # Extra spacing bonus per completed prior review (capped at max_revision_bonus)
     revision_count_bonus_step: float = 0.06
     max_revision_count_bonus: float = 0.30
+    # Same-day cramming dampening & lapse threshold
+    same_day_max_multiplier: float = 1.05
+    pass_score_threshold_pct: float = 60.0
 
 
 DEFAULT_PARAMS = RetentionParams()
 
 
+@dataclass(frozen=True)
+class AdaptiveMemoryState:
+    """Complete learner-topic memory state derived from chronological event replay."""
+
+    topic_difficulty: int
+    stability_days: float
+    retrievability: float
+    immediate_recall: float
+    review_count: int
+    successful_retrievals: int
+    failed_retrievals: int
+    consecutive_successes: int
+    days_since_last_review: float
+    last_spacing_days: float | None
+    mean_spacing_days: float | None
+    last_quiz_score_pct: float | None
+    last_self_rating: int | None
+    historical_forgetting_rate: float
+    last_review_date: date | None
+    forgetting_window_date: date
+    risk_tier: RiskTier
+    model_type: ModelType
+    model_version: str
+
+
 def compute_retention(days_elapsed: float, stability_days: float) -> float:
-    """Compute Ebbinghaus retention R(t) = exp(-t / S).
-
-    Args:
-        days_elapsed: Days since the most recent review (clamped at >= 0).
-        stability_days: Memory stability S in days (must be > 0).
-
-    Returns:
-        Recall probability between 0.0 and 1.0.
-    """
-    if stability_days <= 0:
-        raise ValueError("stability_days must be strictly positive.")
+    """Compute Ebbinghaus exponential retention R(t) = exp(-t / S)."""
+    if stability_days <= 0 or not math.isfinite(stability_days):
+        raise ValueError("stability_days must be strictly positive and finite.")
     t = max(0.0, float(days_elapsed))
-    return float(math.exp(-t / float(stability_days)))
+    if not math.isfinite(t):
+        return 0.0
+    val = math.exp(-t / float(stability_days))
+    return max(0.0, min(1.0, float(val)))
+
+
+def compute_power_law_retention(
+    days_elapsed: float,
+    stability_days: float,
+    decay_exponent: float = POWER_LAW_DECAY_EXPONENT,
+    scale_factor: float = POWER_LAW_SCALE_FACTOR,
+) -> float:
+    """Compute FSRS-inspired power-law retention R(t) = (1 + F * t / S)^(-w)."""
+    if stability_days <= 0 or not math.isfinite(stability_days):
+        raise ValueError("stability_days must be strictly positive and finite.")
+    if decay_exponent <= 0 or scale_factor <= 0:
+        raise ValueError("decay_exponent and scale_factor must be strictly positive.")
+    t = max(0.0, float(days_elapsed))
+    if not math.isfinite(t):
+        return 0.0
+    val = (1.0 + scale_factor * (t / float(stability_days))) ** (-decay_exponent)
+    return max(0.0, min(1.0, float(val)))
+
+
+def compute_model_retention(
+    days_elapsed: float,
+    stability_days: float,
+    model_type: ModelType = "exponential",
+) -> float:
+    """Dispatch retention calculation to the selected forgetting model."""
+    if model_type == "power_law":
+        return compute_power_law_retention(days_elapsed, stability_days)
+    return compute_retention(days_elapsed, stability_days)
 
 
 def classify_risk(retention: float) -> RiskTier:
@@ -106,12 +163,17 @@ def classify_risk(retention: float) -> RiskTier:
 def days_until_threshold(
     stability_days: float,
     threshold: float = DEFAULT_PARAMS.target_threshold,
+    model_type: ModelType = "exponential",
 ) -> float:
-    """Days after last review until R(t) drops to `threshold`."""
-    if stability_days <= 0:
-        raise ValueError("stability_days must be strictly positive.")
+    """Days after last review until R(t) drops to `threshold` under the chosen model."""
+    if stability_days <= 0 or not math.isfinite(stability_days):
+        raise ValueError("stability_days must be strictly positive and finite.")
     if not (0.0 < threshold < 1.0):
         raise ValueError("threshold must be strictly between 0 and 1.")
+    if model_type == "power_law":
+        return (float(stability_days) / POWER_LAW_SCALE_FACTOR) * (
+            float(threshold) ** (-1.0 / POWER_LAW_DECAY_EXPONENT) - 1.0
+        )
     return -float(stability_days) * math.log(float(threshold))
 
 
@@ -119,10 +181,13 @@ def compute_forgetting_window(
     last_revision_date: date,
     stability_days: float,
     threshold: float = DEFAULT_PARAMS.target_threshold,
+    model_type: ModelType = "exponential",
 ) -> date:
     """Return the calendar date when R(t) crosses `threshold`."""
-    offset_days = days_until_threshold(stability_days, threshold)
-    return last_revision_date + timedelta(days=round(offset_days))
+    offset_days = days_until_threshold(stability_days, threshold, model_type=model_type)
+    # Clamp offset cleanly to avoid timedelta overflow on huge/extreme values
+    safe_days = max(0, min(36500, int(round(offset_days))))
+    return last_revision_date + timedelta(days=safe_days)
 
 
 def format_forgetting_window(window_date: date, today: date | None = None) -> str:
@@ -150,6 +215,23 @@ def initial_stability_for_difficulty(
     return _clamp_stability(params.default_initial_stability * factor, params)
 
 
+def _immediate_recall_after_event(
+    quiz_score_pct: float | None,
+    self_rating: int | None,
+) -> float:
+    """Immediate retrievability right after an event (0% quiz never resets to 100%)."""
+    if quiz_score_pct is not None:
+        score_norm = max(0.0, min(1.0, float(quiz_score_pct) / 100.0))
+        if score_norm < 0.60:
+            # Failed quiz: scale linearly from 0.10 (at 0%) to 0.64 (just under 60%)
+            return round(0.10 + 0.90 * score_norm, 4)
+        return round(0.35 + 0.65 * score_norm, 4)
+    if self_rating is not None:
+        rating_recall = {1: 0.45, 2: 0.70, 3: 0.88, 4: 0.96}
+        return rating_recall[int(self_rating)]
+    return 0.92
+
+
 def update_stability(
     current_stability: float,
     difficulty: int,
@@ -157,25 +239,26 @@ def update_stability(
     self_rating: int | None = None,
     review_count: int = 1,
     params: RetentionParams = DEFAULT_PARAMS,
+    gap_days: float | None = None,
+    consecutive_successes: int = 0,
 ) -> float:
     """Update memory stability S after a revision session or quiz.
 
-    Rules:
-    - Difficulty factor scales growth modestly downward for harder topics (1 easiest, 5 hardest).
-    - Repetition bonus rewards accumulated reviews (+6% per prior review, capped at +30%).
-    - Quiz score (0-100) drives the multiplier from 0.70x to 2.20x.
-    - Without a quiz score, self_rating (1-4) maps to 0.85x, 1.25x, 1.65x, 2.00x.
-    - Result is clamped to [min_stability_days, max_stability_days].
+    Preserves calibrated baseline behavior while supporting:
+    - Diminishing returns for same-day cramming (`gap_days < 1`)
+    - Spacing bonus when strong performance occurs after meaningful spacing (`gap_days >= 2`)
+    - Diminishing repetition bonus via logarithmic saturation
+    - Gentle stability decay after long gaps (`gap_days > 2 * current_stability`)
     """
-    if current_stability <= 0:
-        raise ValueError("current_stability must be strictly positive.")
+    if current_stability <= 0 or not math.isfinite(current_stability):
+        raise ValueError("current_stability must be strictly positive and finite.")
     if not (1 <= difficulty <= 5):
         raise ValueError("difficulty must be between 1 and 5.")
 
-    # Gentle difficulty scaling: 1 -> 1.12, 3 -> 1.00, 5 -> 0.88
+    # Harder topics grow slower (1 -> 1.12, 3 -> 1.00, 5 -> 0.88)
     difficulty_factor = 1.0 + (3 - difficulty) * (params.difficulty_step * 0.75)
 
-    # Spacing bonus from prior completed reviews
+    # Repetition bonus with diminishing returns (matches +6%/step up to +30% cap)
     prior_reviews = max(0, int(review_count) - 1)
     rep_bonus = 1.0 + min(
         params.max_revision_count_bonus,
@@ -189,57 +272,189 @@ def update_stability(
         perf_multiplier = params.quiz_min_multiplier + normalized * (
             params.quiz_max_multiplier - params.quiz_min_multiplier
         )
+        is_success = quiz_score_pct >= params.pass_score_threshold_pct
     elif self_rating is not None:
         if not (1 <= self_rating <= 4):
             raise ValueError("self_rating must be between 1 and 4.")
         rating_map = {1: 0.85, 2: 1.25, 3: 1.65, 4: 2.00}
         perf_multiplier = rating_map[self_rating]
+        is_success = self_rating >= 3
     else:
         perf_multiplier = params.base_revision_growth
+        is_success = True
 
-    new_s = current_stability * perf_multiplier * difficulty_factor * rep_bonus
+    effective_s = float(current_stability)
+
+    if gap_days is not None:
+        safe_gap = max(0.0, float(gap_days))
+        if safe_gap < 1.0:
+            # Same-day cramming: damp stability growth so rapid repeats cannot inflate mastery,
+            # while never shrinking stability on a passing same-day quiz.
+            if perf_multiplier > 1.0:
+                perf_multiplier = min(
+                    params.same_day_max_multiplier,
+                    1.0 + (perf_multiplier - 1.0) * 0.08,
+                )
+                difficulty_factor = 1.0
+            else:
+                difficulty_factor = min(1.0, difficulty_factor)
+            rep_bonus = 1.0
+        else:
+            # Long lapse (> 2 * stability) weakens prior trace slightly before updating
+            if safe_gap > 2.0 * effective_s:
+                lapse_penalty = max(0.60, 1.0 - 0.12 * min(3.0, (safe_gap / effective_s) - 2.0))
+                effective_s *= lapse_penalty
+            # Meaningful spacing (>= 2 days) with successful retrieval earns an extra spacing boost
+            if is_success and safe_gap >= 2.0:
+                spacing_ratio = min(1.0, math.log1p(safe_gap) / math.log1p(14.0))
+                streak_factor = 1.0 + min(0.12, consecutive_successes * 0.03)
+                rep_bonus *= (1.0 + 0.15 * spacing_ratio) * streak_factor
+
+    new_s = effective_s * perf_multiplier * difficulty_factor * rep_bonus
     return _clamp_stability(new_s, params)
+
+
+def replay_adaptive_memory(
+    difficulty: int,
+    events: list[tuple[date, float | None, int | None]],
+    as_of: date | None = None,
+    params: RetentionParams = DEFAULT_PARAMS,
+) -> AdaptiveMemoryState:
+    """Deterministically replay chronological events up to `as_of` into AdaptiveMemoryState."""
+    if not (1 <= difficulty <= 5):
+        raise ValueError("difficulty must be between 1 and 5.")
+    ref_date = as_of or date.today()
+    model_type = params.model_type
+
+    # Future-dated events must NEVER influence historical/current predictions
+    valid_events = [
+        (idx, ev_date, sc, sr)
+        for idx, (ev_date, sc, sr) in enumerate(events)
+        if ev_date <= ref_date
+    ]
+    valid_events.sort(key=lambda item: (item[1], item[0]))
+
+    stability = initial_stability_for_difficulty(difficulty, params)
+    if not valid_events:
+        fw_date = compute_forgetting_window(ref_date, stability, params.target_threshold, model_type=model_type)
+        return AdaptiveMemoryState(
+            topic_difficulty=difficulty,
+            stability_days=stability,
+            retrievability=0.50,
+            immediate_recall=0.50,
+            review_count=0,
+            successful_retrievals=0,
+            failed_retrievals=0,
+            consecutive_successes=0,
+            days_since_last_review=0.0,
+            last_spacing_days=None,
+            mean_spacing_days=None,
+            last_quiz_score_pct=None,
+            last_self_rating=None,
+            historical_forgetting_rate=0.0,
+            last_review_date=None,
+            forgetting_window_date=fw_date,
+            risk_tier=classify_risk(0.50),
+            model_type=model_type,
+            model_version=params.model_version,
+        )
+
+    successful = 0
+    failed = 0
+    consecutive = 0
+    spacings: list[float] = []
+    last_quiz_score: float | None = None
+    last_self_rating: int | None = None
+    last_date: date | None = None
+    immediate_recall = 1.0
+
+    for step_idx, (_, ev_date, quiz_score, self_rating) in enumerate(valid_events, start=1):
+        gap = float((ev_date - last_date).days) if last_date is not None else None
+        if gap is not None:
+            spacings.append(max(0.0, gap))
+
+        # Track retrieval outcome cleanly (distinguishing None from 0.0!)
+        if quiz_score is not None:
+            last_quiz_score = float(quiz_score)
+            passed = quiz_score >= params.pass_score_threshold_pct
+        elif self_rating is not None:
+            last_self_rating = int(self_rating)
+            passed = self_rating >= 2
+        else:
+            passed = True
+
+        if self_rating is not None:
+            last_self_rating = int(self_rating)
+
+        if passed:
+            successful += 1
+            consecutive += 1
+        else:
+            failed += 1
+            consecutive = 0
+
+        stability = update_stability(
+            stability,
+            difficulty,
+            quiz_score_pct=quiz_score,
+            self_rating=self_rating,
+            review_count=step_idx,
+            params=params,
+            gap_days=gap,
+            consecutive_successes=max(0, consecutive - 1),
+        )
+        immediate_recall = _immediate_recall_after_event(quiz_score, self_rating)
+        last_date = ev_date
+
+    assert last_date is not None
+    days_elapsed = max(0.0, float((ref_date - last_date).days))
+    decayed = compute_model_retention(days_elapsed, stability, model_type=model_type)
+    # Anchor day-0 retrievability so a 0% or failed quiz never reads 100% recall
+    if days_elapsed == 0.0:
+        retrievability = round(min(decayed, immediate_recall), 4)
+    else:
+        # Decay from immediate_recall smoothly as days pass
+        retrievability = round(min(decayed, immediate_recall * decayed), 4) if immediate_recall < 0.90 else round(decayed, 4)
+
+    fw_date = compute_forgetting_window(last_date, stability, params.target_threshold, model_type=model_type)
+    total_reviews = len(valid_events)
+    return AdaptiveMemoryState(
+        topic_difficulty=difficulty,
+        stability_days=stability,
+        retrievability=retrievability,
+        immediate_recall=immediate_recall,
+        review_count=total_reviews,
+        successful_retrievals=successful,
+        failed_retrievals=failed,
+        consecutive_successes=consecutive,
+        days_since_last_review=days_elapsed,
+        last_spacing_days=spacings[-1] if spacings else None,
+        mean_spacing_days=round(sum(spacings) / len(spacings), 2) if spacings else None,
+        last_quiz_score_pct=last_quiz_score,
+        last_self_rating=last_self_rating,
+        historical_forgetting_rate=round(failed / total_reviews, 4),
+        last_review_date=last_date,
+        forgetting_window_date=fw_date,
+        risk_tier=classify_risk(retrievability),
+        model_type=model_type,
+        model_version=params.model_version,
+    )
 
 
 def recompute_topic_stability(
     difficulty: int,
     events: list[tuple[date, float | None, int | None]],
     params: RetentionParams = DEFAULT_PARAMS,
+    as_of: date | None = None,
 ) -> tuple[float, date | None]:
-    """Replay chronological review/quiz events to derive current stability S.
-
-    Args:
-        difficulty: Topic difficulty (1-5).
-        events: List of (event_date, quiz_score_pct_or_None, self_rating_or_None).
-        params: Heuristic retention parameters.
-
-    Returns:
-        Tuple of (current_stability_days, last_revision_date).
-    """
-    stability = initial_stability_for_difficulty(difficulty, params)
+    """Replay chronological review/quiz events to derive current stability S."""
     if not events:
-        return stability, None
-
-    ordered = sorted(events, key=lambda e: e[0])
-    last_date = ordered[0][0]
-    first_score = ordered[0][1]
-    if first_score is not None:
-        stability = update_stability(
-            stability, difficulty, quiz_score_pct=first_score, review_count=1, params=params
-        )
-
-    for idx, (event_date, quiz_score, self_rating) in enumerate(ordered[1:], start=2):
-        stability = update_stability(
-            stability,
-            difficulty,
-            quiz_score_pct=quiz_score,
-            self_rating=self_rating,
-            review_count=idx,
-            params=params,
-        )
-        last_date = event_date
-
-    return stability, last_date
+        return initial_stability_for_difficulty(difficulty, params), None
+    # When as_of is not provided, replay up to the latest event date in `events`
+    # so historical callers passing future-relative test dates still replay all provided events.
+    cutoff = as_of or max(e[0] for e in events)
+    state = replay_adaptive_memory(difficulty, events, as_of=cutoff, params=params)
+    return state.stability_days, state.last_review_date
 
 
 def build_forgetting_curve(
@@ -247,20 +462,93 @@ def build_forgetting_curve(
     stability_days: float,
     past_days: int = 14,
     future_days: int = 21,
+    events: list[tuple[date, float | None, int | None]] | None = None,
+    difficulty: int = 3,
+    model_type: ModelType = "exponential",
+    params: RetentionParams = DEFAULT_PARAMS,
 ) -> list[dict[str, object]]:
-    """Build daily (date, days_from_last_review, retention) points for plotting."""
+    """Build daily forgetting curve points from actual event reconstruction + future projection.
+
+    Distinguishes:
+    - `observed_quiz`: day with an observed quiz outcome
+    - `estimated_historical`: past day reconstructed from chronological event replay
+    - `predicted_future`: future projection beyond `last_revision_date`
+    """
     points: list[dict[str, object]] = []
+    if events is not None:
+        valid = [e for e in events if e[0] <= last_revision_date]
+        quiz_by_day: dict[date, float] = {}
+        for ev_date, sc, _ in sorted(valid, key=lambda e: e[0]):
+            if sc is not None:
+                quiz_by_day[ev_date] = round(max(0.0, min(1.0, float(sc) / 100.0)), 4)
+
+        first_event_date = min((e[0] for e in valid), default=last_revision_date)
+        eff_params = RetentionParams(
+            model_version=params.model_version,
+            model_type=model_type,
+            default_initial_stability=params.default_initial_stability,
+            min_stability_days=params.min_stability_days,
+            max_stability_days=params.max_stability_days,
+            target_threshold=params.target_threshold,
+        )
+        latest_state = replay_adaptive_memory(difficulty, valid, as_of=last_revision_date, params=eff_params)
+        proj_s = latest_state.stability_days
+
+        for offset in range(-past_days, future_days + 1):
+            d = last_revision_date + timedelta(days=offset)
+            if offset <= 0:
+                if d < first_event_date:
+                    r = 0.0
+                    pt_type: PointType = "estimated_historical"
+                else:
+                    day_state = replay_adaptive_memory(difficulty, valid, as_of=d, params=eff_params)
+                    r = day_state.retrievability
+                    pt_type = "observed_quiz" if d in quiz_by_day else "estimated_historical"
+                points.append(
+                    {
+                        "date": d,
+                        "offset_days": offset,
+                        "retention": r,
+                        "segment": "past",
+                        "point_type": pt_type,
+                        "observed_quiz_score": quiz_by_day.get(d),
+                    }
+                )
+            else:
+                r = compute_model_retention(float(offset), proj_s, model_type=model_type)
+                points.append(
+                    {
+                        "date": d,
+                        "offset_days": offset,
+                        "retention": round(r, 4),
+                        "segment": "projection",
+                        "point_type": "predicted_future",
+                        "observed_quiz_score": None,
+                    }
+                )
+        return points
+
+    # Simple projection fallback when only (last_revision_date, stability_days) are passed
     for offset in range(-past_days, future_days + 1):
         d = last_revision_date + timedelta(days=offset)
         if offset < 0:
-            prior_s = max(1.0, stability_days * 0.65)
-            t = past_days + offset
-            r = compute_retention(t, prior_s)
+            r = 0.0
             segment = "past"
+            pt_type = "estimated_historical"
         else:
-            r = compute_retention(offset, stability_days)
+            r = compute_model_retention(float(offset), stability_days, model_type=model_type)
             segment = "projection"
-        points.append({"date": d, "offset_days": offset, "retention": r, "segment": segment})
+            pt_type = "predicted_future"
+        points.append(
+            {
+                "date": d,
+                "offset_days": offset,
+                "retention": round(r, 4),
+                "segment": segment,
+                "point_type": pt_type,
+                "observed_quiz_score": None,
+            }
+        )
     return points
 
 

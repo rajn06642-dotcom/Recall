@@ -1,11 +1,13 @@
 tests/
 .venv/
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 .pytest_cache/
 .env
 .env.*
-data/*.db
+data/
+*.db
+*.sqlite
+*.sqlite3
 *.log
 .git/

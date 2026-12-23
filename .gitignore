@@ -1,10 +1,33 @@
+# Secrets & local env
 .env
-.env.local
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Python / venv / caches
 .venv/
-node_modules/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
-data/*.db
+.coverage
+htmlcov/
+
+# Local databases & logs
+data/
 *.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Frontend build & deps
+node_modules/
+frontend/node_modules/
 dist/
+frontend/dist/
+
+# OS
+.DS_Store
+Thumbs.db

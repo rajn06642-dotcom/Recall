@@ -1,39 +1,39 @@
-"""Generate 1,600+ realistic learner-topic histories for retention ML training.
+"""Configurable synthetic learner-topic dataset generator using shared feature parity.
 
-Key realism properties (avoids circular leakage with our heuristic formula):
-- Per-learner latent forgetting speed and overconfidence bias
-- Per-topic latent difficulty noise beyond the 1-5 label
-- Cramming (<=1 day gaps) weakens long-term retention
-- Procrastination produces long irregular intervals
-- Self-rating noise (learners sometimes overestimate mastery)
-- Stochastic Bernoulli outcome with logistic noise
+Uses `app.services.features.extract_features_before_event` so training and live
+serving share identical feature definitions, ordering, normalization, and missingness.
 
 Usage:
     python -m ml.generate_synthetic
+    python -m ml.generate_synthetic --n-histories 12000 --seed 42
 """
 
 from __future__ import annotations
 
+import argparse
 import math
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
+BACKEND_DIR = ROOT_DIR / "backend"
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from app.services.features import (  # noqa: E402
+    BASELINE_FEATURES,
+    CANDIDATE_FEATURES,
+    extract_features_before_event,
+)
+from app.services.retention import compute_retention, initial_stability_for_difficulty, update_stability  # noqa: E402
+
 ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
 DEFAULT_OUTPUT = ARTIFACTS_DIR / "synthetic_dataset.csv"
-
-FEATURE_COLUMNS = [
-    "days_since_last_review",
-    "review_count",
-    "mean_interval_days",
-    "last_quiz_score",
-    "quiz_score_trend",
-    "difficulty",
-    "self_rating_minus_score",
-    "cramming_flag",
-]
+FEATURE_COLUMNS = list(BASELINE_FEATURES)
 
 
 def _sigmoid(x: float) -> float:
@@ -44,18 +44,20 @@ def generate_dataset(
     n_histories: int = 1600,
     seed: int = 42,
     output_path: Path = DEFAULT_OUTPUT,
-) -> Path:
-    """Simulate chronological learner-topic review checkpoints and save CSV."""
+    save_csv: bool = True,
+) -> Path | pd.DataFrame:
+    """Simulate chronological learner-topic review checkpoints using shared feature extraction."""
     rng = np.random.default_rng(seed)
     start_anchor = date(2026, 6, 1)
     rows: list[dict[str, object]] = []
 
     for h_idx in range(n_histories):
-        learner_id = h_idx // 8  # ~200 distinct learners, ~8 topics each
+        learner_id = h_idx // 8  # ~8 topics per learner
         topic_id = h_idx
 
         # Latent learner traits (unobserved by the Ebbinghaus formula!)
         learner_stability_mult = float(rng.lognormal(mean=0.0, sigma=0.35))
+        learner_ability = float(rng.normal(0.0, 0.25))
         cram_tendency = float(rng.uniform(0.0, 0.55))
         overconfidence_bias = float(rng.normal(0.05, 0.14))
 
@@ -63,102 +65,112 @@ def generate_dataset(
         difficulty = int(rng.integers(1, 6))
         hidden_topic_mult = float(rng.lognormal(mean=0.0, sigma=0.18))
 
-        # Start date spread over ~120 days so chronological splits cover all traits
         current_date = start_anchor + timedelta(days=int(rng.integers(0, 120)))
         true_stability = 7.5 * (1.28 - 0.11 * difficulty) * learner_stability_mult * hidden_topic_mult
         true_stability = max(1.5, true_stability)
 
-        # Heuristic Ebbinghaus formula tracking (for baseline comparison)
-        formula_s = 8.0 * (1.0 + (3 - difficulty) * 0.08)
-
+        formula_s = initial_stability_for_difficulty(difficulty)
         n_checkpoints = int(rng.integers(3, 7))
-        intervals: list[float] = []
-        quiz_scores: list[float] = []
-        last_score = float(np.clip(rng.normal(0.76 - 0.06 * difficulty, 0.16), 0.15, 0.99))
 
-        for step in range(1, n_checkpoints + 1):
-            # Decide gap: cramming vs normal spacing vs procrastination
+        # Initial baseline study event before first prediction checkpoint
+        init_score = float(np.clip(rng.normal(76.0 - 6.0 * difficulty + learner_ability * 12.0, 15.0), 10.0, 99.0))
+        init_rating = int(np.clip(round((init_score / 100.0 + overconfidence_bias) * 4.0), 1, 4)) if rng.random() > 0.20 else None
+        prior_events: list[tuple[date, float | None, int | None]] = [(current_date, init_score, init_rating)]
+        prior_hints: list[float] = []
+        prior_rts: list[float] = []
+        formula_s = update_stability(formula_s, difficulty, quiz_score_pct=init_score, review_count=1)
+
+        for step in range(2, n_checkpoints + 2):
             roll = rng.random()
             if roll < cram_tendency * 0.6:
-                gap = float(rng.choice([0.5, 1.0]))
+                gap = int(rng.choice([0, 1]))
             elif roll < 0.80:
-                gap = float(rng.integers(2, 11))
+                gap = int(rng.integers(2, 11))
             else:
-                gap = float(rng.integers(11, 28))
+                gap = int(rng.integers(11, 28))
 
-            current_date = current_date + timedelta(days=max(1, round(gap)))
-            intervals.append(gap)
-            mean_interval = sum(intervals) / len(intervals)
-            cramming_flag = 1.0 if any(g <= 1.0 for g in intervals) else 0.0
-            quiz_trend = (quiz_scores[-1] - quiz_scores[-2]) if len(quiz_scores) >= 2 else 0.0
+            current_date = current_date + timedelta(days=max(1, gap))
 
-            # Noisy learner self-rating (0.25..1.00)
-            self_rating_norm = float(
-                np.clip(last_score + overconfidence_bias + rng.normal(0.0, 0.12), 0.25, 1.0)
+            # Extract ALL features strictly BEFORE this target assessment
+            feats = extract_features_before_event(
+                difficulty=difficulty,
+                prior_events=prior_events,
+                days_since_last_review=float(gap),
+                as_of=current_date,
+                hint_rates=prior_hints or None,
+                response_times_s=prior_rts or None,
             )
-            self_rating_minus_score = self_rating_norm - last_score
 
-            # True noisy recall probability (NOT identical to exp(-t/S)!)
-            base_decay = math.exp(-gap / true_stability)
+            # True stochastic recall outcome (never deterministic from features)
+            base_decay = math.exp(-max(0.5, float(gap)) / true_stability)
+            cram_flag = feats["cramming_flag"]
+            last_score = feats["last_quiz_score"]
+            trend = feats["quiz_score_trend"]
+            sr_gap = feats["self_rating_minus_score"]
             logit = (
                 2.7 * (base_decay - 0.5)
-                - 0.75 * cramming_flag
+                + learner_ability
+                - 0.75 * cram_flag
                 + 0.45 * math.log1p(step)
                 + 1.35 * (last_score - 0.65)
-                + 0.65 * quiz_trend
+                + 0.65 * trend
                 - 0.22 * (difficulty - 3)
-                - 0.55 * max(0.0, self_rating_minus_score)
+                - 0.55 * max(0.0, sr_gap)
                 + float(rng.normal(0.0, 0.55))
             )
             true_prob = _sigmoid(logit)
             recalled = int(rng.random() < true_prob)
+            ebbinghaus_pred = compute_retention(float(gap), formula_s)
 
-            # Simple heuristic Ebbinghaus baseline prediction
-            ebbinghaus_pred = math.exp(-gap / max(1.0, formula_s))
+            row: dict[str, object] = {
+                "learner_id": learner_id,
+                "topic_id": topic_id,
+                "event_date": current_date.isoformat(),
+                "data_source": "synthetic",
+                **{col: feats[col] for col in CANDIDATE_FEATURES},
+                "ebbinghaus_baseline": round(ebbinghaus_pred, 4),
+                "recalled_correctly": recalled,
+            }
+            rows.append(row)
 
-            rows.append(
-                {
-                    "learner_id": learner_id,
-                    "topic_id": topic_id,
-                    "event_date": current_date.isoformat(),
-                    "days_since_last_review": round(gap, 2),
-                    "review_count": step,
-                    "mean_interval_days": round(mean_interval, 2),
-                    "last_quiz_score": round(last_score, 4),
-                    "quiz_score_trend": round(quiz_trend, 4),
-                    "difficulty": difficulty,
-                    "self_rating_minus_score": round(self_rating_minus_score, 4),
-                    "cramming_flag": int(cramming_flag),
-                    "ebbinghaus_baseline": round(ebbinghaus_pred, 4),
-                    "recalled_correctly": recalled,
-                }
-            )
-
-            # Update latent & formula stability after this check
+            # Reveal target assessment outcome ONLY AFTER features & label are recorded
             observed_score = float(
-                np.clip((0.80 if recalled else 0.38) + rng.normal(0.0, 0.14), 0.05, 1.0)
+                np.clip((80.0 if recalled else 36.0) + rng.normal(0.0, 14.0), 0.0, 100.0)
             )
-            quiz_scores.append(observed_score)
-            last_score = observed_score
+            obs_rating = (
+                int(np.clip(round((observed_score / 100.0 + overconfidence_bias + rng.normal(0.0, 0.10)) * 4.0), 1, 4))
+                if rng.random() > 0.25
+                else None
+            )
+            prior_events.append((current_date, observed_score, obs_rating))
+            if rng.random() > 0.30:
+                prior_hints.append(float(np.clip((0.15 if recalled else 0.45) + rng.normal(0.0, 0.12), 0.0, 1.0)))
+            if rng.random() > 0.25:
+                prior_rts.append(float(np.clip((11.0 if recalled else 19.0) + difficulty * 1.8 + rng.normal(0.0, 4.0), 3.0, 30.0)))
 
-            # Spaced success grows true stability; cramming weakens growth
-            growth = (1.55 if recalled else 0.78) * (0.72 if gap <= 1.0 else 1.0)
+            growth = (1.55 if recalled else 0.78) * (0.72 if gap <= 1 else 1.0)
             true_stability = float(np.clip(true_stability * growth, 1.5, 180.0))
-
-            # Update heuristic Ebbinghaus baseline identically to app/services/retention.py
-            perf_mult = 0.70 + observed_score * (2.20 - 0.70)
-            diff_factor = 1.0 + (3 - difficulty) * 0.06
-            rep_bonus = 1.0 + min(0.30, max(0, step - 1) * 0.06)
-            formula_s = float(np.clip(formula_s * perf_mult * diff_factor * rep_bonus, 1.0, 180.0))
+            formula_s = update_stability(
+                formula_s,
+                difficulty,
+                quiz_score_pct=observed_score,
+                self_rating=obs_rating,
+                review_count=step,
+                gap_days=float(gap),
+            )
 
     df = pd.DataFrame(rows).sort_values("event_date").reset_index(drop=True)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(output_path, index=False)
-    print(
-        f"Generated {len(df)} checkpoint rows across {n_histories} histories -> {output_path}"
-    )
-    return output_path
+    if save_csv:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(output_path, index=False)
+        print(f"Generated {len(df)} checkpoint rows across {n_histories} histories -> {output_path}")
+        return output_path
+    return df
 
 
 if __name__ == "__main__":
-    generate_dataset()
+    parser = argparse.ArgumentParser(description="Generate synthetic learner-topic retention dataset.")
+    parser.add_argument("--n-histories", type=int, default=1600, help="Number of learner-topic histories.")
+    parser.add_argument("--seed", type=int, default=42, help="Reproducible random seed.")
+    args = parser.parse_args()
+    generate_dataset(n_histories=args.n_histories, seed=args.seed)

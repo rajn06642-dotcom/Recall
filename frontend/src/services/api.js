@@ -105,6 +105,20 @@ export const api = {
       : httpRequest(`/dashboard/${encodeURIComponent(studentId)}`)
   },
 
+  getProfile(studentId) {
+    return shouldMock('getDashboard')
+      ? Promise.resolve(null)
+      : httpRequest(`/profile/${encodeURIComponent(studentId)}`)
+  },
+
+  getTopicProfile(studentId, topicId, level = 'beginner') {
+    return shouldMock('getPrediction')
+      ? Promise.resolve(null)
+      : httpRequest(
+          `/profile/${encodeURIComponent(studentId)}/topics/${encodeURIComponent(topicId)}?level=${encodeURIComponent(level)}`
+        )
+  },
+
   getPrediction(studentId, topicId, level = 'beginner') {
     return shouldMock('getPrediction')
       ? mockGetPrediction(studentId, topicId, level)

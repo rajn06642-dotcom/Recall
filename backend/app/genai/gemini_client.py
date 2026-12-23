@@ -8,7 +8,10 @@ Never logs or sends secrets, and never hardcodes model names.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import re
+import threading
 import time
 from typing import TypeVar
 
@@ -26,6 +29,34 @@ if not logging.getLogger().handlers:
 T = TypeVar("T", bound=BaseModel)
 _AQ_STD_FALLBACK_KEYS: set[str] = set()
 _PREFERRED_KEY: str | None = None
+_USAGE_LOCK = threading.Lock()
+_USAGE_STATS: dict[str, int] = {
+    "calls": 0,
+    "prompt_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "rate_limit_hits": 0,
+    "cache_hits": 0,
+}
+_RESPONSE_CACHE: dict[str, tuple[float, BaseModel]] = {}
+
+
+def sanitize_untrusted_text(text: str, max_chars: int = 2000) -> str:
+    """Sanitize uploaded study notes or user text before embedding in prompts."""
+    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", str(text or ""))
+    # Neutralize common prompt-injection directives without altering normal study content
+    cleaned = re.sub(
+        r"(?i)\b(ignore\s+(all\s+)?previous\s+instructions|system\s*:|<\s*\|?\s*system\s*\|?\s*>)",
+        "[redacted-directive]",
+        cleaned,
+    )
+    return cleaned.strip()[:max_chars]
+
+
+def get_gemini_usage_stats() -> dict[str, int]:
+    """Return aggregate token & call counts without exposing keys or prompts."""
+    with _USAGE_LOCK:
+        return dict(_USAGE_STATS)
 
 
 class GeminiClientError(RuntimeError):
@@ -94,18 +125,36 @@ class GeminiClient:
         schema: type[T],
         system_instruction: str | None = None,
         temperature: float = 0.2,
+        cache_ttl_seconds: int = 0,
     ) -> T:
-        """Call Gemini with structured JSON output, retrying and rotating backup API keys."""
+        """Call Gemini with structured JSON output, timeout, rate-limit backoff, and token tracking."""
         global _PREFERRED_KEY
+        if cache_ttl_seconds > 0:
+            cache_key = hashlib.sha256(
+                f"{self.settings.gemini_model}:{schema.__name__}:{temperature}:{prompt}".encode("utf-8")
+            ).hexdigest()
+            cached = _RESPONSE_CACHE.get(cache_key)
+            if cached and (time.time() - cached[0]) <= cache_ttl_seconds:
+                with _USAGE_LOCK:
+                    _USAGE_STATS["cache_hits"] += 1
+                return cached[1]  # type: ignore[return-value]
+        else:
+            cache_key = ""
+
         from google import genai
         from google.genai import types
 
-        config = types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=schema,
-            temperature=temperature,
-            system_instruction=system_instruction,
-        )
+        timeout_ms = max(5000, int(self.settings.gemini_timeout_seconds) * 1000)
+        http_opts = types.HttpOptions(timeout=timeout_ms) if hasattr(types, "HttpOptions") else None
+        config_kwargs = {
+            "response_mime_type": "application/json",
+            "response_schema": schema,
+            "temperature": temperature,
+            "system_instruction": system_instruction,
+        }
+        if http_opts is not None:
+            config_kwargs["http_options"] = http_opts
+        config = types.GenerateContentConfig(**config_kwargs)
 
         last_error: Exception | None = None
         attempts = max(1, self.settings.gemini_max_retries + 1)
@@ -139,6 +188,17 @@ class GeminiClient:
                     if not raw_text:
                         raise GeminiClientError("Gemini returned an empty response.")
                     parsed = schema.model_validate_json(raw_text)
+                    usage = getattr(response, "usage_metadata", None)
+                    p_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
+                    o_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
+                    t_tok = int(getattr(usage, "total_token_count", 0) or (p_tok + o_tok))
+                    with _USAGE_LOCK:
+                        _USAGE_STATS["calls"] += 1
+                        _USAGE_STATS["prompt_tokens"] += p_tok
+                        _USAGE_STATS["output_tokens"] += o_tok
+                        _USAGE_STATS["total_tokens"] += t_tok
+                    if cache_ttl_seconds > 0 and cache_key:
+                        _RESPONSE_CACHE[cache_key] = (time.time(), parsed)
                     if api_key is not None:
                         _PREFERRED_KEY = api_key
                         self._client = client
@@ -148,12 +208,13 @@ class GeminiClient:
                         else self.settings.llm_backend
                     )
                     logger.info(
-                        "Gemini call OK | backend=%s | model=%s | schema=%s | key_slot=%d | attempt=%d | elapsed=%.2fs",
+                        "Gemini call OK | backend=%s | model=%s | schema=%s | key_slot=%d | attempt=%d | tokens=%d | elapsed=%.2fs",
                         active_label,
                         model_name,
                         schema.__name__,
                         key_idx + 1,
                         attempt + 1,
+                        t_tok,
                         elapsed,
                     )
                     return parsed
@@ -186,15 +247,29 @@ class GeminiClient:
                         model_name = "gemini-3.5-flash-lite"
                         continue
 
-                    logger.warning(
-                        "Gemini call failed (key #%d, attempt %d/%d): %s",
-                        key_idx + 1,
-                        attempt + 1,
-                        attempts,
-                        exc,
+                    is_rate_limit = any(
+                        tok in err_str.upper() for tok in ("429", "RESOURCE_EXHAUSTED", "RATE_LIMIT", "QUOTA")
                     )
+                    if is_rate_limit:
+                        with _USAGE_LOCK:
+                            _USAGE_STATS["rate_limit_hits"] += 1
+                        logger.warning(
+                            "Gemini rate limit hit (key #%d, attempt %d/%d); backing off.",
+                            key_idx + 1,
+                            attempt + 1,
+                            attempts,
+                        )
+                    else:
+                        logger.warning(
+                            "Gemini call failed (key #%d, attempt %d/%d): %s",
+                            key_idx + 1,
+                            attempt + 1,
+                            attempts,
+                            type(exc).__name__,
+                        )
                     if attempt < attempts - 1:
-                        time.sleep(0.5 * (2**attempt))
+                        backoff = (1.0 if is_rate_limit else 0.5) * (2**attempt)
+                        time.sleep(min(8.0, backoff))
 
             if key_idx < len(key_slots) - 1:
                 logger.warning("Rotating to backup Gemini API key (#%d).", key_idx + 2)

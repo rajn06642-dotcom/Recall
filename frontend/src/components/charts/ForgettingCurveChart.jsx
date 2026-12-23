@@ -30,7 +30,12 @@ function CurveTooltip({ active, payload, label }) {
   )
 }
 
-export function ForgettingCurveChart({ curve = [], todayDay = 0 }) {
+export function ForgettingCurveChart({
+  curve = [],
+  todayDay = 0,
+  targetPct = 70,
+  nextReviewDay = null,
+}) {
   const prefersReduced = useReducedMotion()
   const chartData = useMemo(() => curve, [curve])
 
@@ -59,12 +64,12 @@ export function ForgettingCurveChart({ curve = [], todayDay = 0 }) {
             iconType="circle"
           />
           <ReferenceLine
-            y={80}
+            y={targetPct}
             stroke="var(--success)"
             strokeDasharray="6 4"
             strokeWidth={1.25}
             label={{
-              value: 'Target 80%',
+              value: `Target ${targetPct}%`,
               position: 'insideTopRight',
               fill: 'var(--success)',
               fontSize: 10,
@@ -83,6 +88,20 @@ export function ForgettingCurveChart({ curve = [], todayDay = 0 }) {
               fontWeight: 600,
             }}
           />
+          {nextReviewDay != null && nextReviewDay >= 0 && nextReviewDay <= 30 ? (
+            <ReferenceLine
+              x={nextReviewDay}
+              stroke="var(--accent-cyan)"
+              strokeDasharray="3 3"
+              strokeWidth={1.25}
+              label={{
+                value: 'Next review',
+                position: 'insideBottomRight',
+                fill: 'var(--accent-cyan)',
+                fontSize: 10,
+              }}
+            />
+          ) : null}
           <Line
             type="monotone"
             dataKey="heuristic"

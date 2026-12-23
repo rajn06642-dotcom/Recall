@@ -12,7 +12,8 @@ import logging
 from datetime import date
 
 from app.genai.gemini_client import GeminiClient, GeminiClientError, load_prompt
-from app.services.retention import RISK_PRIORITY, format_forgetting_window
+from app.services.retention import RISK_PRIORITY
+from app.services.scheduler import build_adaptive_schedule
 from app.schemas import (
     DeferredTopic,
     RevisionPlan,
@@ -104,67 +105,42 @@ def build_fallback_plan(
     plan_date: date | None = None,
     exam_date: date | None = None,
 ) -> RevisionPlan:
-    """Create a deterministic, budget-safe revision plan sorted by risk tier."""
+    """Create a deterministic, budget-safe revision plan via AdaptiveScheduler."""
     today = plan_date or date.today()
-    ordered = sorted(
+    if not snapshots or daily_budget_minutes < 5:
+        return RevisionPlan(
+            plan_date=today.isoformat(),
+            total_minutes=0,
+            strategy_summary="No topics scheduled within the available budget.",
+            items=[],
+            deferred_topics=[],
+        )
+
+    sched = build_adaptive_schedule(
         snapshots,
-        key=lambda s: (RISK_PRIORITY[s.risk_tier], s.retention, s.forgetting_window_date),
+        daily_budget_minutes=daily_budget_minutes,
+        exam_date=exam_date,
+        plan_date=today,
     )
-
-    items: list[RevisionPlanItem] = []
-    deferred: list[DeferredTopic] = []
-    remaining = max(0, int(daily_budget_minutes))
-
-    for snap in ordered:
-        desired = _DEFAULT_MINUTES[snap.risk_tier]
-        if remaining >= 5:
-            allocated = min(desired, remaining)
-            remaining -= allocated
-            pct = round(snap.retention * 100)
-            if snap.review_count == 0:
-                why = "Not studied yet — starting early builds initial memory stability."
-            else:
-                fw_date = (
-                    date.fromisoformat(snap.forgetting_window_date)
-                    if isinstance(snap.forgetting_window_date, str)
-                    else snap.forgetting_window_date
-                )
-                fw_label = format_forgetting_window(fw_date, today)
-                why = (
-                    f"Recall is {pct}% ({snap.risk_tier}) after "
-                    f"{int(snap.days_since_revision)} day(s) without review; "
-                    f"forgetting window: {fw_label}."
-                )
-            items.append(
-                RevisionPlanItem(
-                    topic_id=snap.topic_id,
-                    title=snap.title,
-                    risk_tier=snap.risk_tier,
-                    allocated_minutes=allocated,
-                    recommended_method=_DEFAULT_METHODS[snap.risk_tier],
-                    focus_subtopics=[f"Core concepts of {snap.title}", "Common mistakes"],
-                    why_now=why,
-                )
-            )
-        else:
-            deferred.append(
-                DeferredTopic(
-                    topic_id=snap.topic_id,
-                    title=snap.title,
-                    reason=(
-                        f"Deferred to stay within the {daily_budget_minutes}-minute budget "
-                        f"(current recall: {round(snap.retention * 100)}%, {snap.risk_tier})."
-                    ),
-                )
-            )
-
-    total = sum(item.allocated_minutes for item in items)
+    items = [
+        RevisionPlanItem(
+            topic_id=it.topic_id,
+            title=it.title,
+            risk_tier=it.risk_tier,  # type: ignore[arg-type]
+            allocated_minutes=it.allocated_minutes,
+            recommended_method=it.recommended_method,
+            focus_subtopics=[f"Core concepts of {it.title}", "Common mistakes"],
+            why_now=it.why_now,
+        )
+        for it in sched["daily_items"]
+    ]
+    deferred = [DeferredTopic(**d) for d in sched["deferred_topics"]]
+    total = sched["total_minutes"]
     exam_note = f" (target exam: {exam_date.isoformat()})" if exam_date else ""
     summary = (
-        f"Rule-based schedule{exam_note}: scheduled {len(items)} highest-risk topic(s) "
+        f"Adaptive spaced-repetition schedule{exam_note}: scheduled {len(items)} highest-priority topic(s) "
         f"for {total} of {daily_budget_minutes} minutes, deferring {len(deferred)}."
     )
-
     return RevisionPlan(
         plan_date=today.isoformat(),
         total_minutes=total,

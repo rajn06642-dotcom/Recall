@@ -22,7 +22,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
-from app.genai.gemini_client import GeminiClient, GeminiClientError, load_prompt
+from app.genai.gemini_client import GeminiClient, GeminiClientError, load_prompt, sanitize_untrusted_text
 from app.schemas import MCQQuestion, QuizPayload, RiskTier, VerifierPayload
 
 logger = logging.getLogger(__name__)
@@ -380,6 +380,9 @@ def build_offline_demo_quiz(subject: str, title: str, difficulty: int = 3) -> li
 class MixedQuestion(BaseModel):
     question_type: Literal["mcq", "multi_select", "code_output", "bug_fix", "scenario"]
     prompt: str = Field(..., min_length=10)
+    concept_id: str = Field(default="core-concept", min_length=2, max_length=80)
+    difficulty: int = Field(default=3, ge=1, le=5)
+    hint: str = Field(default="", max_length=300)
     code_language: str | None = None
     code_source: str | None = None
     scenario_industry: str | None = None
@@ -388,6 +391,17 @@ class MixedQuestion(BaseModel):
     correct_indices: list[int] = Field(..., min_length=1, max_length=3)
     explanation: str = Field(..., min_length=8)
     real_world_takeaway: str = Field(..., min_length=5)
+
+
+@dataclass
+class AdaptiveQuizContext:
+    """Non-PII learner-topic signals used to adapt generated assessment focus."""
+
+    topic_mastery_pct: float | None = None
+    recent_accuracy_pct: float | None = None
+    weak_concepts: list[str] = field(default_factory=list)
+    historical_mistakes: list[str] = field(default_factory=list)
+    days_since_last_success: float | None = None
 
 
 class MixedQuizPayload(BaseModel):
@@ -478,6 +492,7 @@ def generate_mixed_kp_quiz(
     client: GeminiClient | None = None,
     avoid_stems: list[str] | None = None,
     variation_seed: str | None = None,
+    adaptive_context: AdaptiveQuizContext | None = None,
 ) -> tuple[list[dict[str, object]], QuizGenerationStats]:
     """Generate a mixed-type AI quiz (mcq, multi_select, code_output, bug_fix, scenario)."""
     stats = QuizGenerationStats(requested=num_questions)
@@ -514,8 +529,22 @@ def generate_mixed_kp_quiz(
         f"- Every question must have exactly 4 distinct, non-empty `options`.\n"
         f"- For `multi_select`, `correct_indices` must have 2 or 3 unique indices in 0..3.\n"
         f"- For `mcq`, `code_output`, `bug_fix`, `scenario`, `correct_indices` must have exactly 1 index in 0..3.\n"
-        f"- Provide a concise `explanation` and `real_world_takeaway`.\n"
+        f"- Provide a concise `concept_id` (slug like `list-comprehension`), `difficulty` (1-5), optional `hint`, `explanation`, and `real_world_takeaway`.\n"
     )
+    if adaptive_context is not None:
+        ctx_lines: list[str] = []
+        if adaptive_context.topic_mastery_pct is not None:
+            ctx_lines.append(f"- Current topic mastery: {adaptive_context.topic_mastery_pct:.0f}%")
+        if adaptive_context.recent_accuracy_pct is not None:
+            ctx_lines.append(f"- Recent assessment accuracy: {adaptive_context.recent_accuracy_pct:.0f}%")
+        if adaptive_context.days_since_last_success is not None:
+            ctx_lines.append(f"- Days since last successful review: {adaptive_context.days_since_last_success:.0f}")
+        if adaptive_context.weak_concepts:
+            ctx_lines.append("- Focus on weak concepts: " + ", ".join(sanitize_untrusted_text(c, 50) for c in adaptive_context.weak_concepts[:4]))
+        if adaptive_context.historical_mistakes:
+            ctx_lines.append("- Address prior mistake themes: " + "; ".join(sanitize_untrusted_text(m, 90) for m in adaptive_context.historical_mistakes[:3]))
+        if ctx_lines:
+            prompt += "\nADAPTIVE LEARNER SIGNALS (NO PII):\n" + "\n".join(ctx_lines) + "\n"
     if avoid_stems:
         stems_text = "\n".join(f"- {s}" for s in avoid_stems[:15])
         prompt += f"\nDO NOT repeat or paraphrase any of these recent questions:\n{stems_text}\n"
@@ -566,6 +595,9 @@ def generate_mixed_kp_quiz(
             "id": f"ai-{uuid.uuid4().hex[:8]}-{i}",
             "type": item.question_type,
             "level": level,
+            "concept_id": item.concept_id.strip().lower().replace(" ", "-")[:60] or "core-concept",
+            "difficulty": int(item.difficulty),
+            "hint": item.hint.strip() if item.hint and item.hint.strip() else None,
             "prompt": item.prompt.strip(),
             "options": shuffled_opts,
             "explanation": item.explanation.strip(),
@@ -599,12 +631,21 @@ def generate_mixed_kp_quiz(
         stats.verifier_dropped = max(0, len(candidates) - len(agreed))
         if checked == 0:
             stats.verifier_skipped_or_failed = True
+            for q in candidates:
+                q["verified"] = False
+                q["ai_claim_unverified"] = True
             rng.shuffle(candidates)
             return candidates, stats
+        for q in agreed:
+            q["verified"] = True
+            q["ai_claim_unverified"] = False
         rng.shuffle(agreed)
         return agreed, stats
     except GeminiClientError as exc:
         logger.warning("Blind verification skipped for mixed quiz '%s': %s", topic_name, exc)
         stats.verifier_skipped_or_failed = True
+        for q in candidates:
+            q["verified"] = False
+            q["ai_claim_unverified"] = True
         rng.shuffle(candidates)
         return candidates, stats

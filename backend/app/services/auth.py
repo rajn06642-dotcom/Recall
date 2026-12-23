@@ -18,19 +18,25 @@ from app.repository import get_student_by_id
 logger = logging.getLogger(__name__)
 
 _ALGORITHM = "HS256"
-_PBKDF2_ROUNDS = 120_000
+_PBKDF2_ROUNDS = 310_000
 _bearer = HTTPBearer(auto_error=False)
 
-# Dev default only — override via JWT_SECRET env var in production!
-_DEV_FALLBACK_SECRET = "dev-only-change-me-in-production-kp-jwt-secret"
+# Ephemeral runtime secret for local dev/tests only — override via JWT_SECRET env var in production!
+_EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(32)
+_WARNED_MISSING_SECRET = False
 
 
 def _jwt_secret() -> str:
+    global _WARNED_MISSING_SECRET
     secret = (os.getenv("JWT_SECRET") or "").strip()
     if not secret:
-        if os.getenv("RENDER") or os.getenv("K_SERVICE") or os.getenv("ENVIRONMENT") == "production":
-            logger.warning("JWT_SECRET is not set in production; using fallback dev secret.")
-        return _DEV_FALLBACK_SECRET
+        if not _WARNED_MISSING_SECRET:
+            _WARNED_MISSING_SECRET = True
+            if os.getenv("RENDER") or os.getenv("K_SERVICE") or os.getenv("ENVIRONMENT") == "production":
+                logger.error("JWT_SECRET is not set in production; using ephemeral per-process key.")
+            else:
+                logger.warning("JWT_SECRET is not set; using ephemeral per-process dev key.")
+        return _EPHEMERAL_DEV_SECRET
     return secret
 
 

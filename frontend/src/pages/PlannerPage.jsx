@@ -50,6 +50,7 @@ export default function PlannerPage() {
   const [completingId, setCompletingId] = useState(null)
   const [dailyMinutes, setDailyMinutes] = useState(45)
   const [examDate, setExamDate] = useState('')
+  const [targetRecall, setTargetRecall] = useState(0.70)
 
   const { data, setData, error, loading, retry } = useAsync(
     () => api.getPlan(studentId),
@@ -73,6 +74,7 @@ export default function PlannerPage() {
       const next = await api.regeneratePlan(studentId, {
         daily_minutes: Number(dailyMinutes) || 45,
         exam_date: examDate || null,
+        target_recall: Number(targetRecall) || 0.70,
       })
       setData(next)
       pushToast({ title: 'Plan regenerated', description: 'Sorted by decision-engine priority.', variant: 'info' })
@@ -179,6 +181,20 @@ export default function PlannerPage() {
               className="bg-transparent text-xs font-medium text-[var(--text)] focus:outline-none"
               aria-label="Target exam date (optional)"
             />
+          </label>
+          <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] px-2.5 py-1 text-xs text-[var(--text-muted)]">
+            <span>Target</span>
+            <select
+              value={targetRecall}
+              onChange={(e) => setTargetRecall(Number(e.target.value))}
+              className="bg-transparent font-semibold text-[var(--text)] focus:outline-none"
+              aria-label="Target recall probability"
+            >
+              <option value={0.7}>70%</option>
+              <option value={0.75}>75%</option>
+              <option value={0.8}>80%</option>
+              <option value={0.85}>85%</option>
+            </select>
           </label>
           <Button variant="secondary" size="sm" loading={regenerating} onClick={handleRegenerate}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />

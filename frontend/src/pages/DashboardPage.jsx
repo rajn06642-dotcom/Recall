@@ -27,11 +27,12 @@ export default function DashboardPage() {
 
   const { data, error, loading, retry } = useAsync(
     async () => {
-      const [dashboard, plan] = await Promise.all([
+      const [dashboard, plan, profile] = await Promise.all([
         api.getDashboard(studentId),
         api.getPlan(studentId),
+        api.getProfile(studentId).catch(() => null),
       ])
-      return { dashboard, plan }
+      return { dashboard, plan, profile }
     },
     [studentId]
   )
@@ -90,6 +91,41 @@ export default function DashboardPage() {
       {!loading && !error && data?.dashboard && (data.dashboard.total_attempts ?? 0) > 0 ? (
         <>
           <StatCardsGrid dashboard={data.dashboard} activeLevel={levelFilter} />
+
+          {data.profile ? (
+            <Card tone="analytic" spotlight={false} className="p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <h2 className="text-sm font-semibold text-[var(--text)]">Learner Profile &amp; Consistency</h2>
+                <Badge tone="neutral">Personalization: {Math.round((data.profile.personalization_strength ?? 0) * 100)}%</Badge>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3">
+                  <p className="text-[var(--text-muted)]">Est. Stability</p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-[var(--text)]">
+                    {data.profile.estimated_memory_stability ?? '—'}d
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3">
+                  <p className="text-[var(--text-muted)]">Review Consistency</p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-[var(--text)]">
+                    {Math.round((data.profile.learning_consistency ?? 0) * 100)}%
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3">
+                  <p className="text-[var(--text-muted)]">Recent Accuracy</p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-[var(--text)]">
+                    {Math.round(data.profile.recent_retrieval_accuracy ?? 0)}%
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3">
+                  <p className="text-[var(--text-muted)]">Plan Completion</p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-[var(--text)]">
+                    {Math.round((data.profile.review_completion_rate ?? 1) * 100)}%
+                  </p>
+                </div>
+              </div>
+            </Card>
+          ) : null}
 
           <MasteryMatrix
             matrix={data.dashboard.mastery_matrix || []}

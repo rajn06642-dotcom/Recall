@@ -152,7 +152,19 @@ def get_topic_curve(
 
     risk_item = _build_risk_item(snap, ml_service)
     anchor = date.fromisoformat(snap.last_revision_date) if snap.last_revision_date else date.today()
-    raw_curve = build_forgetting_curve(anchor, snap.stability_days, past_days=14, future_days=21)
+    parsed_events = [
+        (date.fromisoformat(e[0]), float(e[1]) if e[1] is not None else None, int(e[2]) if e[2] is not None else None)
+        for e in snap.events
+    ]
+    raw_curve = build_forgetting_curve(
+        anchor,
+        snap.stability_days,
+        past_days=14,
+        future_days=21,
+        events=parsed_events,
+        difficulty=snap.difficulty,
+        params=params,
+    )
 
     curve_out: list[CurvePointOut] = []
     for pt in raw_curve:

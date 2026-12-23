@@ -67,9 +67,14 @@ export default function EvaluationPage() {
               </p>
             </Card>
             <Card tone="analytic" className="p-5">
-              <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">High-Risk Recall</p>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--accent-cyan)]">{(model.recall * 100).toFixed(1)}%</p>
-              <p className="text-xs text-[var(--text-muted)] mt-1">Precision: {(model.precision * 100).toFixed(1)}%</p>
+              <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">ROC-AUC &amp; Brier</p>
+              <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--accent-cyan)]">
+                {model.roc_auc != null ? model.roc_auc.toFixed(3) : '—'}
+              </p>
+              <p className="text-xs text-[var(--text-muted)] mt-1">
+                Brier: {model.brier_score?.toFixed(3) ?? '—'} · Forgot Recall:{' '}
+                {model.forgot_recall != null ? `${(model.forgot_recall * 100).toFixed(1)}%` : `${(model.recall * 100).toFixed(1)}%`}
+              </p>
             </Card>
             <Card tone="analytic" className="p-5">
               <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">Quiz Bank Check</p>
@@ -90,44 +95,58 @@ export default function EvaluationPage() {
                 <thead>
                   <tr className="border-b border-[var(--border)] text-xs text-[var(--text-muted)]">
                     <th className="py-2 pr-4">Model</th>
-                    <th className="py-2 px-3">Accuracy</th>
-                    <th className="py-2 px-3">Precision</th>
-                    <th className="py-2 px-3">Recall (forgot)</th>
-                    <th className="py-2 px-3">F1 Macro</th>
+                    <th className="py-2 px-3">ROC-AUC</th>
+                    <th className="py-2 px-3">PR-AUC</th>
                     <th className="py-2 px-3">Brier</th>
+                    <th className="py-2 px-3">ECE</th>
+                    <th className="py-2 px-3">Accuracy</th>
+                    <th className="py-2 px-3">F1 Macro</th>
                   </tr>
                 </thead>
                 <tbody className="tabular-nums">
-                  {h ? (
-                    <tr className="border-b border-[var(--border)]/50">
-                      <td className="py-2.5 pr-4 font-medium text-[var(--text)]">Forgetting-curve heuristic</td>
-                      <td className="py-2.5 px-3">{h.accuracy.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{h.precision.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{h.recall.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{h.f1_macro.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{h.brier_score.toFixed(3)}</td>
-                    </tr>
-                  ) : null}
-                  {lr ? (
-                    <tr className="border-b border-[var(--border)]/50">
-                      <td className="py-2.5 pr-4 font-medium text-[var(--text)]">Logistic Regression</td>
-                      <td className="py-2.5 px-3">{lr.accuracy.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{lr.precision.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{lr.recall.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{lr.f1_macro.toFixed(3)}</td>
-                      <td className="py-2.5 px-3">{lr.brier_score.toFixed(3)}</td>
-                    </tr>
-                  ) : null}
-                  <tr className="bg-[var(--accent-cyan-soft)]">
-                    <td className="py-2.5 pr-4 font-semibold text-[var(--accent-cyan)]">
-                      {model.primary_model || 'GradientBoosting (primary)'}
-                    </td>
-                    <td className="py-2.5 px-3 font-semibold">{model.accuracy.toFixed(3)}</td>
-                    <td className="py-2.5 px-3 font-semibold">{model.precision.toFixed(3)}</td>
-                    <td className="py-2.5 px-3 font-semibold">{model.recall.toFixed(3)}</td>
-                    <td className="py-2.5 px-3 font-semibold">{model.f1_macro.toFixed(3)}</td>
-                    <td className="py-2.5 px-3 font-semibold">{model.brier_score.toFixed(3)}</td>
-                  </tr>
+                  {model.models && Object.keys(model.models).length > 0 ? (
+                    Object.entries(model.models).map(([name, m]) => {
+                      const isPrimary = name === model.primary_model || name === model.selected_model
+                      return (
+                        <tr key={name} className={isPrimary ? 'bg-[var(--accent-cyan-soft)]' : 'border-b border-[var(--border)]/50'}>
+                          <td className={`py-2.5 pr-4 ${isPrimary ? 'font-semibold text-[var(--accent-cyan)]' : 'font-medium text-[var(--text)]'}`}>
+                            {name}{isPrimary ? ' (selected)' : ''}
+                          </td>
+                          <td className="py-2.5 px-3">{m.roc_auc != null ? m.roc_auc.toFixed(3) : '—'}</td>
+                          <td className="py-2.5 px-3">{m.pr_auc != null ? m.pr_auc.toFixed(3) : '—'}</td>
+                          <td className="py-2.5 px-3">{m.brier_score != null ? m.brier_score.toFixed(3) : '—'}</td>
+                          <td className="py-2.5 px-3">{m.ece != null ? m.ece.toFixed(3) : '—'}</td>
+                          <td className="py-2.5 px-3">{m.accuracy != null ? m.accuracy.toFixed(3) : '—'}</td>
+                          <td className="py-2.5 px-3">{m.f1_macro != null ? m.f1_macro.toFixed(3) : '—'}</td>
+                        </tr>
+                      )
+                    })
+                  ) : (
+                    <>
+                      {h ? (
+                        <tr className="border-b border-[var(--border)]/50">
+                          <td className="py-2.5 pr-4 font-medium text-[var(--text)]">Forgetting-curve heuristic</td>
+                          <td className="py-2.5 px-3">{h.roc_auc?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">—</td>
+                          <td className="py-2.5 px-3">{h.brier_score?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">{h.ece?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">{h.accuracy?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">{h.f1_macro?.toFixed(3) ?? '—'}</td>
+                        </tr>
+                      ) : null}
+                      {lr ? (
+                        <tr className="border-b border-[var(--border)]/50">
+                          <td className="py-2.5 pr-4 font-medium text-[var(--text)]">Logistic Regression</td>
+                          <td className="py-2.5 px-3">{lr.roc_auc?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">—</td>
+                          <td className="py-2.5 px-3">{lr.brier_score?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">{lr.ece?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">{lr.accuracy?.toFixed(3) ?? '—'}</td>
+                          <td className="py-2.5 px-3">{lr.f1_macro?.toFixed(3) ?? '—'}</td>
+                        </tr>
+                      ) : null}
+                    </>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -142,6 +161,8 @@ export default function EvaluationPage() {
               <h2 className="text-base font-semibold text-[var(--text)]">Confusion matrix &amp; runtime</h2>
               <ConfusionMatrix matrix={model.confusion_matrix} />
               <div className="text-xs text-[var(--text-muted)] space-y-1 pt-2 border-t border-[var(--border)]">
+                <p><strong>Model version:</strong> {model.model_version || model.version || '—'} · <strong>Evaluated:</strong> {(model.trained_at_utc || model.trained_at || '').slice(0, 10) || '—'}</p>
+                <p><strong>Dataset:</strong> {model.total_rows ?? '—'} synthetic rows ({model.train_students ?? '—'}/{model.val_students ?? '—'}/{model.test_students ?? '—'} disjoint learners)</p>
                 <p><strong>LLM provider:</strong> {system?.llm_provider || 'mock'} · <strong>Model loaded:</strong> {system?.model_loaded ? 'yes' : 'no'}</p>
                 <p><strong>DB backend:</strong> {system?.db_backend || 'sqlite'} · <strong>Demo mode:</strong> {system?.demo_mode ? 'enabled' : 'disabled'}</p>
               </div>
@@ -149,7 +170,7 @@ export default function EvaluationPage() {
           </div>
 
           <Card tone="analytic" className="p-5 sm:p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[var(--text)]">Feature importance ({model?.model_name || 'GradientBoosting'})</h2>
+            <h2 className="text-base font-semibold text-[var(--text)]">Feature importance ({model?.selected_model || model?.model_name || 'Selected Model'})</h2>
             <FeatureImportanceBars features={(model.feature_importance || []).slice(0, 7)} />
           </Card>
 

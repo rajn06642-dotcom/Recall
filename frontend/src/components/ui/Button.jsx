@@ -5,7 +5,7 @@ import { springSnappy } from '../../motion/variants'
 
 const VARIANTS = {
   primary:
-    'bg-[var(--accent-cyan)] text-[#fffdf7] font-semibold shadow-sm hover:brightness-110 border border-[#4f654a]',
+    'bg-[var(--accent-cyan)] text-white font-semibold shadow-md hover:shadow-lg hover:brightness-110 border border-transparent',
   ai:
     'bg-[var(--accent-violet)] text-[#fffdf7] font-semibold shadow-sm hover:brightness-110 border border-transparent',
   secondary:
@@ -17,10 +17,10 @@ const VARIANTS = {
 }
 
 const SIZES = {
-  sm: 'h-9 px-3.5 text-xs rounded-xl gap-1.5',
-  md: 'h-10 px-4 text-sm rounded-xl gap-2',
-  lg: 'h-12 px-5 text-sm rounded-2xl gap-2',
-  icon: 'h-10 w-10 rounded-xl p-0 justify-center',
+  sm: 'h-9 px-4 text-xs rounded-full gap-1.5',
+  md: 'h-11 px-5 text-sm rounded-full gap-2',
+  lg: 'h-12 px-7 text-base rounded-full gap-2',
+  icon: 'h-10 w-10 rounded-full p-0 justify-center',
 }
 
 export const Button = forwardRef(function Button(
