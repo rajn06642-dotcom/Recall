@@ -56,15 +56,32 @@ def bootstrap_registry_if_missing(artifacts_dir: Path) -> dict[str, Any]:
     if reg_path.exists():
         return json.loads(reg_path.read_text(encoding="utf-8"))
 
+    return record_trained_model(artifacts_dir)
+
+
+def record_trained_model(artifacts_dir: Path) -> dict[str, Any]:
+    """Snapshot a completed direct training run, retaining older versions for rollback."""
+    reg_path = _registry_path(artifacts_dir)
+    registry = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.exists() else {}
     model_path = artifacts_dir / "model.joblib"
     metrics_path = artifacts_dir / "metrics.json"
-    models: list[dict[str, Any]] = []
+    models: list[dict[str, Any]] = registry.get("models", [])
+    if registry and not model_path.exists():
+        raise FileNotFoundError(model_path)
     active_version: str | None = None
 
     if model_path.exists():
         bundle = joblib.load(model_path)
         active_version = str(bundle.get("version", "v1")) if isinstance(bundle, dict) else "v1"
         metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.exists() else {}
+        digest = sha256_file(model_path)
+        for previous in models:
+            if previous["version"] == active_version:
+                if previous["sha256"] == digest and previous["status"] == "active":
+                    return registry
+                raise ValueError(f"Duplicate model version: {active_version}")
+            if previous["status"] == "active":
+                previous["status"] = "archived"
         ver_dir = artifacts_dir / "versions" / active_version
         ver_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(model_path, ver_dir / "model.joblib")
@@ -77,7 +94,7 @@ def bootstrap_registry_if_missing(artifacts_dir: Path) -> dict[str, Any]:
                 "status": "active",
                 "data_source": str(metrics.get("data_source", "synthetic")),
                 "created_at": str(metrics.get("trained_at", datetime.now(timezone.utc).isoformat())),
-                "sha256": sha256_file(model_path),
+                "sha256": digest,
                 "artifact_rel_path": f"versions/{active_version}/model.joblib",
                 "metrics_rel_path": f"versions/{active_version}/metrics.json" if metrics_path.exists() else None,
                 "brier_score": metrics.get("brier_score"),

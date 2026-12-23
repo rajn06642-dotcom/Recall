@@ -1,10 +1,10 @@
+import { AuthStage } from '../components/AuthStage'
 import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
+import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
 import { GoogleSignInButton } from '../components/ui/GoogleSignInButton'
-import { RecallBrand } from './LandingPage'
 
 export default function RegisterPage() {
   const { isAuthenticated, register, googleLogin } = useAuth()
@@ -77,136 +77,106 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="auth-screen">
-      <aside className="auth-aside">
-        <RecallBrand to="/" />
-        <div className="auth-aside-copy">
-          <span className="eyebrow">
-            <span className="live-dot" /> YOUR NOTES ARE WAITING
-          </span>
-          <h1>
-            Make the next visit <em>count.</em>
-          </h1>
-          <p>One small review today is a gift to your future self.</p>
-          <div className="auth-aside-mark">
-            <span>01</span>
-            <span>LEARN · REMEMBER · RETURN</span>
-          </div>
-        </div>
-        <span className="auth-aside-footer">A STUDY COMPANION FOR THE LONG GAME</span>
-      </aside>
+    <AuthStage>
+      <span className="auth-overline">GET STARTED</span>
+      <h2>Create your account</h2>
+      <p>Create an account to keep your topics and review history together.</p>
 
-      <section className="auth-main">
-        <Link to="/" className="auth-back">
-          ← Back to the welcome page
-        </Link>
-
-        <div className="auth-form-wrap">
-          <span className="auth-overline">YOUR NEXT CHAPTER</span>
-          <h2>Start your notebook.</h2>
-          <p>Create an account to keep your topics and review history together.</p>
-
-          <form className="account-form" onSubmit={handleSubmit} noValidate>
-            <label className="field-label">
-              Your name
-              <input
-                id="reg-name"
-                type="text"
-                autoComplete="name"
-                required
-                maxLength={70}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="How should we greet you?"
-              />
-            </label>
-
-            <label className="field-label">
-              Email address
-              <input
-                id="reg-email"
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={254}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-              />
-            </label>
-
-            <label className="field-label">
-              Password
-              <div className="password-wrap">
-                <input
-                  id="reg-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  minLength={6}
-                  maxLength={128}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-2.5 text-xs text-[var(--text-muted)] cursor-pointer select-none mt-3">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 accent-[var(--moss)]"
-              />
-              <span>
-                I consent to storing my quiz attempts and study durations for retention estimates
-                (export or delete anytime on{' '}
-                <Link to="/privacy" className="text-[var(--moss)] underline">
-                  Privacy &amp; Data
-                </Link>
-                ).
-              </span>
-            </label>
-
-            {submitError ? (
-              <div className="auth-error" role="alert">
-                {submitError}
-              </div>
-            ) : null}
-
-            <button type="submit" className="recall-primary auth-submit" disabled={submitting}>
-              <span>{submitting ? 'One moment…' : 'Create account'}</span>
-              <ArrowRight size={16} />
-            </button>
-          </form>
-
-          <GoogleSignInButton
-            onCredential={handleGoogleCredential}
-            onError={setSubmitError}
-            disabled={submitting}
+      <form className="account-form" onSubmit={handleSubmit} noValidate>
+        <label className="field-label">
+          Your name
+          <input
+            id="reg-name"
+            type="text"
+            autoComplete="name"
+            required
+            maxLength={70}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="How should we greet you?"
           />
+        </label>
 
-          <div className="auth-switch">
-            Already have a notebook? <Link to="/login">Sign in</Link>
+        <label className="field-label">
+          Email address
+          <input
+            id="reg-email"
+            type="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </label>
+
+        <label className="field-label">
+          Password
+          <div className="password-wrap">
+            <input
+              id="reg-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              required
+              minLength={6}
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((prev) => !prev)}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </div>
+        </label>
 
-          <div className="auth-privacy">
-            <Check size={14} /> Your topics and quiz results stay in your account.
+        <label className="flex items-start gap-2.5 text-xs text-[var(--text-muted)] cursor-pointer select-none mt-3">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-0.5 accent-[var(--moss)]"
+          />
+          <span>
+            I consent to storing my quiz attempts and study durations for retention estimates
+            (export or delete anytime on{' '}
+            <Link to="/privacy" className="text-[var(--moss)] underline">
+              Privacy &amp; Data
+            </Link>
+            ).
+          </span>
+        </label>
+
+        {submitError ? (
+          <div className="auth-error" role="alert">
+            {submitError}
           </div>
-        </div>
+        ) : null}
 
-        <div className="auth-main-foot">
-          Recall gives study guidance, not a guarantee of what you’ll remember.
-        </div>
-      </section>
-    </main>
+        <button type="submit" className="recall-primary auth-submit" disabled={submitting}>
+          <span>{submitting ? 'One moment…' : 'Create account'}</span>
+          <ArrowRight size={16} />
+        </button>
+      </form>
+
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        onError={setSubmitError}
+        disabled={submitting}
+      />
+
+      <div className="auth-switch">
+        Already have an account? <Link to="/login">Sign in</Link>
+      </div>
+
+      <div className="auth-privacy">
+        <Check size={14} /> Your topics and quiz results stay in your account.
+      </div>
+    </AuthStage>
   )
 }

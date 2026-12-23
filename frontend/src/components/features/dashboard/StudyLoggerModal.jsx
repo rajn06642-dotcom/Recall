@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Clock } from 'lucide-react'
 import { LEVEL_ORDER, LEVELS } from '../../../config/levels'
-import { useToast } from '../../../context/ToastContext'
+import { useToast } from '../../../context/useToast'
 import { api } from '../../../services/api'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'

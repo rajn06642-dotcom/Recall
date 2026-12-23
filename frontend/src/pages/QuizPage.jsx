@@ -3,8 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Brain, Briefcase, CheckCircle2, Clock, Keyboard, Play, ShieldAlert } from 'lucide-react'
 import { getLevelMeta, LEVELS } from '../config/levels'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
+import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
 import { useAsync } from '../hooks/useAsync'
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
 import { api } from '../services/api'
@@ -19,7 +19,6 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { LevelBadge } from '../components/ui/LevelBadge'
 import { Modal } from '../components/ui/Modal'
 import { PageTransition } from '../components/ui/PageTransition'
-import { SkeletonCard } from '../components/ui/Skeleton'
 import { SourceBadge } from '../components/ui/SourceBadge'
 
 function isQuestionAnswered(question, value) {
@@ -41,7 +40,7 @@ export default function QuizPage() {
   const count = rawCount === 10 ? 10 : 6
   const source = 'ai'
   const isPlacement = searchParams.get('placement') === '1'
-  return <QuizSession key={`${topicId}:${level}:${count}:${source}`} topicId={topicId} level={level} count={count} source={source} isPlacement={isPlacement} />
+  return <QuizSession key={`${topicId}:${level}:${count}:${source}:${isPlacement}`} topicId={topicId} level={level} count={count} source={source} isPlacement={isPlacement} />
 }
 
 function QuizSession({ topicId, level, count, source, isPlacement }) {
@@ -60,7 +59,7 @@ function QuizSession({ topicId, level, count, source, isPlacement }) {
   const [direction, setDirection] = useState(1)
   const [answers, setAnswers] = useState({})
   const [hintsUsed, setHintsUsed] = useState([])
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [clock, setClock] = useState(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [started, setStarted] = useState(false)
@@ -71,6 +70,7 @@ function QuizSession({ topicId, level, count, source, isPlacement }) {
   const questions = quiz?.questions || []
   const currentQuestion = questions[currentIndex]
   const currentQuestionId = currentQuestion?.id || null
+  const elapsedSeconds = clock?.id === currentQuestionId ? clock.seconds : 0
   const total = questions.length
   const answeredCount = questions.filter((q) => isQuestionAnswered(q, answers[q.id])).length
   const progressPct = total > 0 ? ((currentIndex + 1) / total) * 100 : 0
@@ -81,17 +81,18 @@ function QuizSession({ topicId, level, count, source, isPlacement }) {
     questionStartRef.current = Date.now()
     const startedAt = Date.now()
     const timer = window.setInterval(() => {
-      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000))
+      setClock({ id: currentQuestionId, seconds: Math.floor((Date.now() - startedAt) / 1000) })
     }, 500)
     return () => {
       window.clearInterval(timer)
-      setElapsedSeconds(0)
     }
   }, [currentQuestionId, started])
 
   const recordTime = useCallback(() => {
     if (!currentQuestionId) return
-    const delta = Date.now() - questionStartRef.current
+    const now = Date.now()
+    const delta = now - questionStartRef.current
+    questionStartRef.current = now
     responseTimesRef.current[currentQuestionId] =
       (responseTimesRef.current[currentQuestionId] || 0) + delta
   }, [currentQuestionId])
@@ -147,28 +148,31 @@ function QuizSession({ topicId, level, count, source, isPlacement }) {
     } finally {
       setSubmitting(false)
     }
-  }, [recordTime, student?.id, quiz, level, answers, hintsUsed, navigate, pushToast])
+  }, [recordTime, student, quiz, level, answers, hintsUsed, navigate, pushToast])
 
   useEffect(() => {
     if (!currentQuestionId || !started || loading || error || submitting) return
     if (elapsedSeconds < QUESTION_TIME_LIMIT) return
-    if (currentIndex < total - 1) {
-      pushToast({
-        title: 'Time up for this question',
-        description: 'Moving to the next question.',
-        variant: 'warning',
-      })
-      goNext()
-    } else if (!autoSubmittedRef.current) {
-      autoSubmittedRef.current = true
-      pushToast({
-        title: 'Time up — submitting quiz',
-        description: 'Your answers have been submitted automatically.',
-        variant: 'info',
-      })
-      handleSubmit()
-    }
-  }, [elapsedSeconds, currentQuestionId, loading, error, submitting, currentIndex, total, goNext, handleSubmit, pushToast])
+    const timeout = window.setTimeout(() => {
+      if (currentIndex < total - 1) {
+        pushToast({
+          title: 'Time up for this question',
+          description: 'Moving to the next question.',
+          variant: 'warning',
+        })
+        goNext()
+      } else if (!autoSubmittedRef.current) {
+        autoSubmittedRef.current = true
+        pushToast({
+          title: 'Time up — submitting quiz',
+          description: 'Submitting your answers automatically.',
+          variant: 'info',
+        })
+        handleSubmit()
+      }
+    }, 0)
+    return () => window.clearTimeout(timeout)
+  }, [started, elapsedSeconds, currentQuestionId, loading, error, submitting, currentIndex, total, goNext, handleSubmit, pushToast])
 
   return (
     <PageTransition className="max-w-3xl mx-auto space-y-5">

@@ -5,7 +5,7 @@ import { LEVEL_ORDER, LEVELS } from '../config/levels'
 import { useAsync } from '../hooks/useAsync'
 import { api } from '../services/api'
 import { InlineQuizCard } from '../components/features/tutor/InlineQuizCard'
-import { AiGeneratedBadge, PrototypeBadge } from '../components/ui/Badge'
+import { AiGeneratedBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ChatBubble } from '../components/ui/ChatBubble'
@@ -129,8 +129,16 @@ export default function TutorPage() {
           AI Tutor
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
-          Conversational explanations, mistake breakdowns, and inline active-recall checks.
+          Ask a question or try a short practice quiz.
         </p>
+        <div className="flex flex-wrap gap-2 pt-2 text-sm">
+          <select className="rounded-lg p-2 bg-[var(--surface)] border border-[var(--border)]" aria-label="Topic" value={topicId} onChange={e => setTopicId(e.target.value)} disabled={busy}>
+            {topics.map(t => <option key={t.topic_id} value={t.topic_id}>{t.name}</option>)}
+          </select>
+          <select className="rounded-lg p-2 bg-[var(--surface)] border border-[var(--border)]" aria-label="Difficulty" value={level} onChange={e => setLevel(e.target.value)} disabled={busy}>
+            {LEVEL_ORDER.map(id => <option key={id} value={id}>{LEVELS[id].label}</option>)}
+          </select>
+        </div>
       </header>
 
       <Card tone="ai" spotlight={false} className="flex flex-col min-h-[460px] max-h-[65vh] overflow-hidden">

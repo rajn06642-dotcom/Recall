@@ -18,7 +18,6 @@ export function AnimatedNumber({
 
   useEffect(() => {
     if (prefersReduced) {
-      setDisplay(value)
       return undefined
     }
     if (!isInView) return undefined
@@ -30,7 +29,7 @@ export function AnimatedNumber({
     return () => controls.stop()
   }, [value, duration, isInView, prefersReduced, motionVal])
 
-  const formatted = Number(display).toFixed(decimals)
+  const formatted = Number(prefersReduced ? value : display).toFixed(decimals)
 
   return (
     <span ref={ref} className={`tabular-nums ${className}`}>

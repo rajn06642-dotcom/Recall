@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
-import { useAuth } from './context/AuthContext'
+import { useAuth } from './context/useAuth'
 import { AppShell } from './components/layout/AppShell'
 import { RouteProgressBar } from './components/layout/RouteProgressBar'
 import { PageSkeleton } from './components/ui/Skeleton'

@@ -7,6 +7,8 @@ import { ThemeProvider } from './context/ThemeContext'
 import { ToastProvider } from './context/ToastContext'
 import App from './App'
 import './index.css'
+import './launch.css'
+import './cinema.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

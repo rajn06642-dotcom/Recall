@@ -128,7 +128,7 @@ def retrain_candidate(
     if model_family == "gradient_boosting":
         base = GradientBoostingClassifier(n_estimators=100, learning_rate=0.05, max_depth=3, random_state=seed)
     else:
-        base = Pipeline([("scaler", StandardScaler()), ("clf", LogisticRegression(C=0.5, max_iter=1000, random_state=seed))])
+        base = Pipeline([("scaler", StandardScaler()), ("clf", LogisticRegression(alpha=2.0, max_iter=1000, random_state=seed))])
 
     base.fit(X_train, y_train)
     calibrator = CalibratedClassifierCV(FrozenEstimator(base), method="sigmoid")

@@ -1,43 +1,20 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  Brain,
-  CalendarClock,
-  FlaskConical,
-  History,
-  LayoutDashboard,
   Layers,
+  FlaskConical,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Shield,
-  ShieldCheck,
-  Sparkles,
-  Wand2,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { api } from '../../services/api'
 import { springSnappy, springSoft } from '../../motion/variants'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { DemoBadge } from './DemoBadge'
 
-export const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/workspace', label: 'Workspace', icon: Layers },
-  { to: '/topics', label: 'Topics', icon: BookOpen },
-  { to: '/history', label: 'Quiz History', icon: History },
-  { to: '/retention', label: 'Retention', icon: Activity },
-  { to: '/planner', label: 'Planner', icon: CalendarClock },
-  { to: '/recommendations', label: 'AI Plans', icon: Wand2, accent: 'violet' },
-  { to: '/tutor', label: 'AI Tutor', icon: Sparkles, accent: 'violet' },
-  { to: '/performance', label: 'Performance', icon: BarChart3 },
-  { to: '/evaluation', label: 'Evaluation', icon: ShieldCheck },
-  { to: '/privacy', label: 'Privacy', icon: Shield },
-]
+import { NAV_ITEMS } from './navigation'
 
 export function Sidebar({ collapsed, onToggleCollapse }) {
   const { pathname } = useLocation()
@@ -74,12 +51,11 @@ export function Sidebar({ collapsed, onToggleCollapse }) {
       <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-1.5 mb-6`}>
         <NavLink to="/" className="brand min-w-0 group">
           <span className="brand-icon">
-            <Brain size={19} aria-hidden="true" />
+            <Layers size={19} aria-hidden="true" />
           </span>
           {!collapsed ? (
             <span className="min-w-0">
-              recall<span className="brand-dot">.</span>
-              <small>STUDY NOTES &amp; REVISION</small>
+              Recall
             </span>
           ) : null}
         </NavLink>

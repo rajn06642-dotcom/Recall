@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Clock, Download, Flag, Shield, Trash2 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
+import { Download, Flag, Shield, Trash2 } from 'lucide-react'
+import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
 import { api } from '../services/api'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -18,7 +18,6 @@ export default function PrivacyPage() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [comment, setComment] = useState('')
-  const [clockOffset, setClockOffset] = useState(0)
 
   const handleExport = async () => {
     setBusy(true)
@@ -68,19 +67,6 @@ export default function PrivacyPage() {
     pushToast({ title: 'Feedback submitted', description: 'Thank you for flagging.', variant: 'success' })
   }
 
-  const handleAdvance = async (days) => {
-    try {
-      const res = await api.advanceDemoDays(days)
-      setClockOffset(res.offset_days ?? clockOffset + days)
-      pushToast({
-        title: `Demo clock advanced +${days} days`,
-        description: `Simulated offset: ${res.offset_days} day(s). Visit Retention to inspect decay.`,
-        variant: 'info',
-      })
-    } catch (err) {
-      pushToast({ title: 'Demo clock unavailable', description: err?.message || 'DEMO_MODE disabled.', variant: 'warning' })
-    }
-  }
 
   return (
     <PageTransition className="max-w-4xl mx-auto space-y-6">

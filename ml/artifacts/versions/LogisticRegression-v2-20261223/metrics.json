@@ -5,8 +5,8 @@
   "selected_model": "LogisticRegression",
   "primary_model": "LogisticRegression",
   "model_loaded": true,
-  "trained_at": "2026-12-23T09:28:13.846444+00:00",
-  "trained_at_utc": "2026-12-23T09:28:13.846444+00:00",
+  "trained_at": "2026-12-23T11:20:46.502380+00:00",
+  "trained_at_utc": "2026-12-23T11:20:46.502380+00:00",
   "synthetic_only": true,
   "public_dataset_note": "Synthetic-only learner-disjoint split (7166 rows).",
   "data_sources": {
@@ -218,7 +218,7 @@
       "train_roc_auc": 0.7671,
       "overfit_auc_gap": -0.0009,
       "overfit_brier_gap": -0.001,
-      "latency_31d_ms": 0.948,
+      "latency_31d_ms": 0.881,
       "size_kb": 2.3
     }
   },
@@ -241,7 +241,7 @@
           0.249
         ]
       },
-      "latency_31d_ms": 0.059,
+      "latency_31d_ms": 0.053,
       "size_kb": 0.8,
       "overfit_auc_gap": 0.0
     },
@@ -307,7 +307,7 @@
           0.2004
         ]
       },
-      "latency_31d_ms": 0.948,
+      "latency_31d_ms": 0.881,
       "size_kb": 2.3,
       "overfit_auc_gap": -0.0009
     },
@@ -329,7 +329,7 @@
           0.2014
         ]
       },
-      "latency_31d_ms": 39.076,
+      "latency_31d_ms": 23.862,
       "size_kb": 790.5,
       "overfit_auc_gap": 0.1054
     },
@@ -351,7 +351,7 @@
           0.2029
         ]
       },
-      "latency_31d_ms": 1.764,
+      "latency_31d_ms": 0.824,
       "size_kb": 53.4,
       "overfit_auc_gap": 0.0636
     },
@@ -373,7 +373,7 @@
           0.2052
         ]
       },
-      "latency_31d_ms": 10.471,
+      "latency_31d_ms": 9.067,
       "size_kb": 62.8,
       "overfit_auc_gap": 0.1123
     },
@@ -395,7 +395,7 @@
           0.2029
         ]
       },
-      "latency_31d_ms": 1.624,
+      "latency_31d_ms": 1.456,
       "size_kb": 54.3,
       "overfit_auc_gap": 0.0636
     },

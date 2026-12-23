@@ -1,7 +1,8 @@
+import { Companion } from '../components/Companion'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BookOpen, Clock, Sparkles } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { useAsync } from '../hooks/useAsync'
 import { api } from '../services/api'
 import { formatTodayHeading } from '../utils/format'
@@ -37,11 +38,12 @@ export default function DashboardPage() {
     [studentId]
   )
 
+  const next = [...(data?.plan?.items || [])].sort((a, b) => a.due_date.localeCompare(b.due_date))[0]
   const firstName = student?.name?.trim() || 'Student'
 
   return (
     <PageTransition className="space-y-8">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <header className="study-banner">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-[var(--accent-cyan)]">
             {formatTodayHeading()}
@@ -50,7 +52,7 @@ export default function DashboardPage() {
             Welcome back, {firstName}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            ML predictions highlight what you may forget; the AI Tutor explains how to relearn it.
+            {next ? <>Next review &middot; <strong>{next.topic_name}</strong> &middot; {next.minutes} min</> : 'Choose a topic or log a study session.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -62,11 +64,12 @@ export default function DashboardPage() {
             <Sparkles className="h-4 w-4 text-[var(--accent-violet)]" aria-hidden="true" />
             Open AI Tutor
           </Button>
-          <Button size="sm" onClick={() => navigate('/topics')}>
+          <Button size="sm" onClick={() => navigate(next ? '/planner' : '/topics')}>
             <BookOpen className="h-4 w-4" aria-hidden="true" />
-            Browse topics
+            {next ? "Open planner" : "Browse topics"}
           </Button>
         </div>
+        <Companion compact />
       </header>
 
       {loading ? <PageSkeleton /> : null}

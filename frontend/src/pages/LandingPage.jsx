@@ -1,228 +1,147 @@
-import { Link, useNavigate } from 'react-router-dom'
-import {
-  ArrowDownRight,
-  ArrowRight,
-  BookOpen,
-  Brain,
-  CalendarDays,
-  MoveUpRight,
-  Sparkles,
-  Target,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, BrainCircuit, CalendarCheck2, ChartNoAxesCombined, Layers, ChevronDown, RotateCcw } from 'lucide-react'
+import { Sky } from '../components/Sky'
+import { Companion } from '../components/Companion'
 
-export function RecallBrand({ to = '#top' }) {
-  if (to.startsWith('#')) {
-    return (
-      <a href={to} className="brand auth-brand">
-        <span className="brand-icon">
-          <Brain size={19} />
-        </span>
-        <span>
-          recall<span className="brand-dot">.</span>
-          <small>STUDY NOTES &amp; REVISION</small>
-        </span>
-      </a>
-    )
-  }
-
+export function RecallBrand({ to = '/' }) {
   return (
     <Link to={to} className="brand auth-brand">
-      <span className="brand-icon">
-        <Brain size={19} />
-      </span>
-      <span>
-        recall<span className="brand-dot">.</span>
-        <small>STUDY NOTES &amp; REVISION</small>
-      </span>
+      <span className="brand-icon"><Layers size={24} aria-hidden="true" /></span>
+      <span>Recall</span>
     </Link>
   )
 }
 
-export default function LandingPage() {
-  const navigate = useNavigate()
+const steps = [
+  [BrainCircuit, 'Adaptive quizzes', 'Practise with questions that match your level and get instant feedback.'],
+  [ChartNoAxesCombined, 'Memory tracking', 'See which topics are sticking and where a quick refresher could help.'],
+  [CalendarCheck2, 'Smart scheduling', 'Get a personal review plan that changes with every study session.'],
+]
+
+const scenes = [
+  ['01', 'The lesson', 'You learn it', 'today.', 'Meet Priya. She just learned how a stack works in programming. The last item added is the first one out, like plates on a shelf.'],
+  ['02', 'The challenge', 'What stays', 'tomorrow?', 'Priya adds three plates to a stack. First blue, then white, then violet. Which plate comes off first?'],
+  ['03', 'The review', 'Remember it', 'for longer.', 'Recall uses your quiz history to estimate when a topic might fade. A short review at the right time helps you keep it fresh.'],
+]
+
+function LearningStory() {
+  const root = useRef(null)
+  const progress = useRef(0)
+  const [scene, setScene] = useState(0)
+  const [answer, setAnswer] = useState('')
+  useEffect(() => {
+    const el = root.current
+    function update() {
+      const travel = el.offsetHeight - el.firstElementChild.offsetHeight
+      progress.current = Math.max(0, Math.min(2, -2 * el.getBoundingClientRect().top / Math.max(1, travel)))
+      setScene(Math.round(progress.current))
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+  const go = index => {
+    if (index === 0) setAnswer('')
+    const el = root.current
+    const travel = el.offsetHeight - el.firstElementChild.offsetHeight
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + travel*index/2,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
+  const [number, title, line, highlight, text] = scenes[scene]
 
   return (
-    <div className="landing" id="top">
-      <header className="landing-nav">
-        <RecallBrand to="#top" />
-        <nav>
-          <a href="#approach">Our approach</a>
-          <a href="#why">Why Recall</a>
+    <section className="story" ref={root} id="story" aria-label="Priya's learning story">
+      <div className="story-screen" data-scene={scene}>
+        <Sky />
+        <div className="story-grid">
+          <div className="story-copy">
+            <div key={number} className="chapter">
+              <p className="chapter-label"><span>{number}</span> {title}</p>
+              <h1>{line}<br /><span>{highlight}</span></h1>
+              <p className="abstract">{text}</p>
+            </div>
+            {scene === 1 && (
+              <div className="story-quiz">
+                {['Blue', 'White', 'Violet'].map(color => (
+                  <button type="button" key={color} aria-pressed={answer === color} onClick={() => setAnswer(color)}>{color}</button>
+                ))}
+                <p role="status">{answer && (answer === 'Violet' ? 'Correct! Violet went on last, so it comes off first.' : 'Think of the plate on top. Try again.')}</p>
+              </div>
+            )}
+            <div className="launch-actions">
+              {scene === 2 ? <Link className="recall-primary" to="/register">Start learning <ArrowRight size={18} /></Link> :
+                <button className="recall-primary" onClick={() => go(scene+1)}>{scene ? 'See the review' : 'Test your memory'} <ArrowRight size={18} /></button>}
+              {scene ? <button className="story-link" onClick={() => go(0)}><RotateCcw size={16} /> Replay</button> :
+                <Link to="/login">Sign in</Link>}
+            </div>
+          </div>
+          <div className="story-actor">
+            <Companion story={progress} />
+            <div className="plate-stack" aria-hidden="true">
+              <i /><i /><i className={answer === 'Violet' || scene === 2 ? 'popped' : ''} />
+            </div>
+          </div>
+        </div>
+        <div className="chapters">
+          {scenes.map(([id, label], index) => (
+            <button key={id} onClick={() => go(index)} aria-current={scene === index ? 'step' : undefined}>
+              {id} <span>{label}</span>
+            </button>
+          ))}
+          <a href="#features"><ChevronDown size={18} /> Features</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default function LandingPage() {
+  const [days, setDays] = useState(4)
+  const recall = Math.round(100 * Math.exp(-days / 6))
+  return (
+    <div className="launch" data-theme="dark" id="top">
+      <header className="launch-nav">
+        <RecallBrand />
+        <nav aria-label="Explore Recall">
+          <a href="#top">Story</a>
+          <a href="#features">Features</a>
+          <a href="#memory">Memory lab</a>
         </nav>
         <div>
-          <button type="button" className="nav-login" onClick={() => navigate('/login')}>
-            Sign in
-          </button>
-          <button
-            type="button"
-            className="recall-primary landing-cta"
-            onClick={() => navigate('/register')}
-          >
-            Start your notebook <ArrowRight size={15} />
-          </button>
+          <Link to="/login">Sign in</Link>
+          <Link className="recall-primary" to="/register">Get started <ArrowRight size={16} /></Link>
         </div>
       </header>
-
       <main>
-        <section className="landing-hero">
-          <div className="hero-copy">
-            <div className="eyebrow">
-              <span className="live-dot" /> LEARNING, WITH A LONGER MEMORY
-            </div>
-            <h1>
-              Make room for what you <em>learn.</em>
-            </h1>
-            <p className="hero-lede">
-              Good ideas deserve more than one visit. Recall helps you see what’s fading,
-              return at the right time, and find out what stayed.
-            </p>
-            <div className="hero-actions">
-              <button
-                type="button"
-                className="recall-primary"
-                onClick={() => navigate('/register')}
-              >
-                Start learning with Recall <ArrowRight size={16} />
-              </button>
-              <a href="#approach">
-                Take a look around <ArrowDownRight size={15} />
-              </a>
-            </div>
-            <div className="hero-footnote">
-              <span>01</span> A quieter way to keep learning moving.
-            </div>
-          </div>
-
-          <div className="forecast-wrap">
-            <div className="forecast-pin">
-              YOUR STUDY FORECAST <MoveUpRight size={13} />
-            </div>
-            <article className="forecast-card">
-              <div className="forecast-top">
-                <div>
-                  <span className="forecast-kicker">A NOTE FROM YOUR MEMORY</span>
-                  <h2>Some things need a second visit.</h2>
-                </div>
-                <span className="forecast-stamp">
-                  <CalendarDays size={16} />
-                </span>
-              </div>
-
-              <div className="memory-chart">
-                <div className="chart-y">
-                  <span>FRESH</span>
-                  <span>FADING</span>
-                </div>
-                <svg
-                  viewBox="0 0 420 156"
-                  role="img"
-                  aria-label="Illustration of recall fading over time and improving after a review"
-                >
-                  <path className="chart-grid" d="M20 22H408M20 72H408M20 122H408" />
-                  <path className="chart-dash" d="M20 72H408" />
-                  <path
-                    className="chart-fade"
-                    d="M20 27 C75 36 97 77 144 94 S223 124 275 133 S349 143 408 147"
-                  />
-                  <path
-                    className="chart-review"
-                    d="M20 27 C75 36 97 77 144 94 C164 103 165 61 178 48 C199 39 219 77 246 90 C265 100 266 63 280 51 C305 42 328 83 351 96 S386 111 408 117"
-                  />
-                  <circle cx="164" cy="73" r="4" />
-                  <circle cx="266" cy="62" r="4" />
-                  <text x="146" y="57">REVISIT</text>
-                  <text x="249" y="40">REVISIT</text>
-                </svg>
-                <div className="chart-x">
-                  <span>STUDY</span>
-                  <span>A FEW DAYS</span>
-                  <span>A LITTLE LATER</span>
-                </div>
-              </div>
-
-              <div className="forecast-bottom">
-                <span>
-                  <i className="legend-recall" /> Recall with a review
-                </span>
-                <span>
-                  <i className="legend-fade" /> Without a review
-                </span>
-              </div>
-
-              <div className="forecast-note">
-                <Sparkles size={14} />
-                <span>
-                  A short session at the right moment can make it easier to find that knowledge
-                  again.
-                </span>
-              </div>
+        <LearningStory />
+        <section id="features" aria-label="Features" className="feature-grid">
+          {steps.map(([Icon, title, description]) => (
+            <article key={title}>
+              <div><Icon size={24} strokeWidth={1.8} aria-hidden="true" /></div>
+              <h2>{title}</h2><p>{description}</p>
             </article>
-            <div className="forecast-index">
-              FIELD NOTE No. 01 <span>·</span> THE FORGETTING CURVE
-            </div>
-          </div>
+          ))}
         </section>
-
-        <section className="landing-principle" id="why">
-          <span>LEARNING DOESN’T HAPPEN ALL AT ONCE</span>
-          <p>
-            Forgetting is part of learning. The useful question is <em>when to come back.</em>
-          </p>
-          <a href="#approach">
-            See how Recall helps <ArrowRight size={14} />
-          </a>
-        </section>
-
-        <section className="approach" id="approach">
-          <div className="approach-heading">
-            <span className="section-kicker">A SIMPLE ROUTINE</span>
-            <h2>Learn it. Leave it. Find it again.</h2>
-            <p>One small loop that makes studying feel more intentional.</p>
-          </div>
-          <div className="approach-steps">
-            <article>
-              <span className="step-num">01</span>
-              <BookOpen size={19} />
-              <h3>Keep a record</h3>
-              <p>Add a topic, how hard it feels, and when you last studied it.</p>
-            </article>
-            <article>
-              <span className="step-num">02</span>
-              <Target size={19} />
-              <h3>Check what stayed</h3>
-              <p>Use a short quiz to practise remembering, then log the result.</p>
-            </article>
-            <article>
-              <span className="step-num">03</span>
-              <CalendarDays size={19} />
-              <h3>Come back in time</h3>
-              <p>See what is due and get a manageable plan for your next session.</p>
-            </article>
-          </div>
-        </section>
-
-        <section className="landing-end">
+        <section id="memory" className="memory-lab">
           <div>
-            <span className="section-kicker">A NOTEBOOK THAT MEETS YOU WHERE YOU ARE</span>
-            <h2>Start with one thing you’re learning.</h2>
+            <p className="signal">Memory lab</p>
+            <h2>When should you revisit a lesson?</h2>
+            <p>Move the slider to see how memory can fade after a lesson. This example uses a six-day memory stability. Your own forecast adapts to your study history.</p>
+            <Link to="/register">Build my study plan <ArrowRight size={16} /></Link>
           </div>
-          <button
-            type="button"
-            className="recall-primary"
-            onClick={() => navigate('/register')}
-          >
-            Make your account <ArrowRight size={15} />
-          </button>
+          <div className="experiment" style={{ "--score": recall + "%" }}>
+            <label htmlFor="days">Days since studying <strong>{days}</strong></label>
+            <input id="days" type="range" min="0" max="14" value={days} onChange={e => setDays(Number(e.target.value))} />
+            <output htmlFor="days"><b>{recall}%</b> estimated recall</output>
+          </div>
         </section>
       </main>
-
-      <footer className="landing-footer">
-        <RecallBrand to="#top" />
-        <span>Built for the long game of learning.</span>
-        <button type="button" onClick={() => navigate('/login')}>
-          Already have an account? Sign in <ArrowRight size={13} />
-        </button>
-      </footer>
+      <footer><RecallBrand /><a href="/character-notices.md">3D credits</a><a href="#top">Back to top &uarr;</a></footer>
     </div>
   )
 }

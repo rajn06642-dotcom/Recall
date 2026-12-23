@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Calendar, Flag, Sparkles, ThumbsUp } from 'lucide-react'
-import { useToast } from '../../../context/ToastContext'
+import { useToast } from '../../../context/useToast'
 import { api } from '../../../services/api'
 import { AiGeneratedBadge, Badge, RiskBadge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'

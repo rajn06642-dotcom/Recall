@@ -1,10 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../services/api'
 import { setUnauthorizedHandler } from '../services/http'
 import authFixture from '../mocks/auth.json'
 import { safeGetStorage, safeRemoveStorage, safeSetStorage } from '../utils/format'
 
-const AuthContext = createContext(null)
+import { AuthContext } from './useAuth'
 
 function readInitialStudent() {
   const raw = safeGetStorage('kp-student')
@@ -94,10 +94,4 @@ export function AuthProvider({ children }) {
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
-  return ctx
 }

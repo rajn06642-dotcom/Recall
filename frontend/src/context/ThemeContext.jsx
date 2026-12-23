@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { safeGetStorage, safeSetStorage } from '../utils/format'
 
-const ThemeContext = createContext(null)
+import { ThemeContext } from './useTheme'
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
@@ -20,10 +20,4 @@ export function ThemeProvider({ children }) {
 
   const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, toggleTheme])
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-}
-
-export function useTheme() {
-  const ctx = useContext(ThemeContext)
-  if (!ctx) throw new Error('useTheme must be used inside ThemeProvider')
-  return ctx
 }

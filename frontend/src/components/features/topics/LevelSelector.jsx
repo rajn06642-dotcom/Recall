@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Calendar, Clock, Lock, Play, Sparkles } from 'lucide-react'
+import { Calendar, Clock, Lock, Play } from 'lucide-react'
 import { getLevelMeta, getUnlockReason } from '../../../config/levels'
 import { fadeUp, springSnappy, stagger } from '../../../motion/variants'
 import { formatShortDate } from '../../../utils/format'

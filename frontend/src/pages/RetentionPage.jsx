@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Clock, Info, Play, Sparkles } from 'lucide-react'
+import { Info, Play, Sparkles } from 'lucide-react'
 import { LEVEL_ORDER, LEVELS } from '../config/levels'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
+import { useAuth } from '../context/useAuth'
 import { useAsync } from '../hooks/useAsync'
 import { api } from '../services/api'
 import { FeatureImportanceBars } from '../components/charts/FeatureImportanceBars'
@@ -24,7 +23,6 @@ const LEVEL_TABS = LEVEL_ORDER.map((id) => ({ id, label: LEVELS[id].label }))
 
 export default function RetentionPage() {
   const { student } = useAuth()
-  const { pushToast } = useToast()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const studentId = student?.id || 'demo-student-01'

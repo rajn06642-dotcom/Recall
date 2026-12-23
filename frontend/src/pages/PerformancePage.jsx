@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { useAsync } from '../hooks/useAsync'
 import { api } from '../services/api'
 import { AccuracyTrendChart } from '../components/charts/AccuracyTrendChart'

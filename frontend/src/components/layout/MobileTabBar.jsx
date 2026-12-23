@@ -1,6 +1,9 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { NAV_ITEMS } from './Sidebar'
+import { NAV_ITEMS } from './navigation'
+import { Menu } from 'lucide-react'
+import { useState } from 'react'
+import { Modal } from '../ui/Modal'
 import { springSnappy } from '../../motion/variants'
 
 export function MobileTabBar() {
@@ -12,9 +15,11 @@ export function MobileTabBar() {
     return pathname === item.to || pathname.startsWith(`${item.to}/`)
   }
 
-  const primaryItems = NAV_ITEMS.slice(0, 5)
+  const [open, setOpen] = useState(false)
+  const primaryItems = NAV_ITEMS.filter(item => ['/', '/topics', '/planner', '/tutor'].includes(item.to))
 
   return (
+    <>
     <nav
       aria-label="Mobile navigation"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--surface-solid)]/92 backdrop-blur-xl px-2 pb-[env(safe-area-inset-bottom)]"
@@ -50,7 +55,20 @@ export function MobileTabBar() {
             </NavLink>
           )
         })}
+        <button type="button" onClick={() => setOpen(true)} className="flex flex-col items-center justify-center gap-1 !text-[10px]">
+          <Menu size={20} /> More
+        </button>
       </div>
     </nav>
+      <Modal open={open} onClose={() => setOpen(false)} title="Study menu">
+        <div className="grid grid-cols-2 gap-2">
+          {NAV_ITEMS.map(({to, label, icon: Icon}) => (
+            <NavLink key={to} to={to} onClick={() => setOpen(false)} className="flex gap-2 items-center rounded-lg p-3 text-sm bg-[var(--surface-2)]">
+              <Icon size={16} /> {label}
+            </NavLink>
+          ))}
+        </div>
+      </Modal>
+    </>
   )
 }

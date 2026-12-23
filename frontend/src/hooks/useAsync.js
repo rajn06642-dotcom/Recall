@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export function useAsync(asyncFn, deps = [], options = {}) {
   const { immediate = true } = options
@@ -15,12 +15,15 @@ export function useAsync(asyncFn, deps = [], options = {}) {
     }
   }, [])
 
+  const fnRef = useRef(asyncFn)
+  useLayoutEffect(() => { fnRef.current = asyncFn }, [asyncFn])
+
   const execute = useCallback(async (...args) => {
     const reqId = ++requestIdRef.current
     setLoading(true)
     setError(null)
     try {
-      const result = await asyncFn(...args)
+      const result = await fnRef.current(...args)
       if (mountedRef.current && reqId === requestIdRef.current) {
         setData(result)
         setLoading(false)
@@ -33,12 +36,21 @@ export function useAsync(asyncFn, deps = [], options = {}) {
       }
       return null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
+  }, [])
 
   useEffect(() => {
-    if (immediate) execute()
-  }, [execute, immediate])
+    if (!immediate) return
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) execute()
+    })
+    return () => {
+      cancelled = true
+      requestIdRef.current += 1
+    }
+    // The caller supplies the query inputs that trigger a fresh request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [execute, immediate, ...deps])
 
   return { data, setData, error, loading, retry: execute }
 }

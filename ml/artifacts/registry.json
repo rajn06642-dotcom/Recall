@@ -1,14 +1,26 @@
 {
   "schema_version": 1,
   "active_version": "LogisticRegression-v2-20261223",
-  "updated_at": "2026-12-23T11:00:00.159729+00:00",
+  "updated_at": "2026-12-23T12:16:16.913597+00:00",
   "models": [
+    {
+      "version": "LogisticRegression-v2-20261223-092813",
+      "status": "archived",
+      "data_source": "synthetic",
+      "created_at": "2026-12-23T09:28:13.846444+00:00",
+      "sha256": "7e502f0a3c744aa394472321e6ae085bf89a28011ca93416d894f63bf1853f74",
+      "artifact_rel_path": "versions/LogisticRegression-v2-20261223-092813/model.joblib",
+      "metrics_rel_path": "versions/LogisticRegression-v2-20261223-092813/metrics.json",
+      "brier_score": 0.1939,
+      "roc_auc": 0.768,
+      "ece": 0.0228
+    },
     {
       "version": "LogisticRegression-v2-20261223",
       "status": "active",
       "data_source": "synthetic",
-      "created_at": "2026-12-23T09:28:13.846444+00:00",
-      "sha256": "7e502f0a3c744aa394472321e6ae085bf89a28011ca93416d894f63bf1853f74",
+      "created_at": "2026-12-23T11:20:46.502380+00:00",
+      "sha256": "06fe2a4329f9b433be96b31fb5e3b354a723383dd796d1d4fc9501024bd5ae1b",
       "artifact_rel_path": "versions/LogisticRegression-v2-20261223/model.joblib",
       "metrics_rel_path": "versions/LogisticRegression-v2-20261223/metrics.json",
       "brier_score": 0.1939,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Sliders } from 'lucide-react'
 import {
   CartesianGrid,
@@ -14,14 +14,15 @@ import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
 
 export function ForgettingSimulatorCard({ initialStability = 6 }) {
+  return <Simulator key={initialStability} initialStability={initialStability} />
+}
+
+function Simulator({ initialStability }) {
   const clampStability = (val) => Math.min(45, Math.max(1.5, Number(val) || 6))
   const [stability, setStability] = useState(() => clampStability(initialStability))
   const [targetPct, setTargetPct] = useState(80)
   const [spacedEnabled, setSpacedEnabled] = useState(true)
 
-  useEffect(() => {
-    setStability(clampStability(initialStability))
-  }, [initialStability])
 
   const sim = useMemo(() => {
     const floor = targetPct / 100

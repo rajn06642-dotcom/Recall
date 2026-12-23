@@ -61,6 +61,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.services.features import BASELINE_FEATURES, CANDIDATE_FEATURES  # noqa: E402
 from ml.generate_synthetic import ARTIFACTS_DIR, DEFAULT_OUTPUT, generate_dataset  # noqa: E402
+from ml.registry import record_trained_model  # noqa: E402
 from ml.sync_artifacts import sync_deployment_artifacts  # noqa: E402
 
 MODEL_PATH = ARTIFACTS_DIR / "model.joblib"
@@ -269,7 +270,7 @@ def train_and_save(csv_path: Path = DEFAULT_OUTPUT, seed: int = SEED) -> dict[st
 
     best_lr, best_lr_brier, best_lr_c = None, 999.0, 1.0
     for c_val in (0.1, 0.5, 1.0, 2.5):
-        m = Pipeline([("scaler", StandardScaler()), ("clf", LogisticRegression(C=c_val, max_iter=1000, random_state=seed))])
+        m = Pipeline([("scaler", StandardScaler()), ("clf", LogisticRegression(alpha=1.0 / c_val, max_iter=1000, random_state=seed))])
         m.fit(X_train, y_train)
         b = brier_score_loss(y_val, m.predict_proba(X_val)[:, 1])
         if b < best_lr_brier:
@@ -397,7 +398,7 @@ def train_and_save(csv_path: Path = DEFAULT_OUTPUT, seed: int = SEED) -> dict[st
             "max_depth": None,
             "min_samples_leaf": None,
         }
-    version = f"{selected_name}-v2-{datetime.now(timezone.utc).strftime('%Y%m%d')}"
+    version = f"{selected_name}-v2-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}"
     now_iso = datetime.now(timezone.utc).isoformat()
     dep_versions = {
         "python": platform.python_version(),
@@ -504,6 +505,7 @@ def train_and_save(csv_path: Path = DEFAULT_OUTPUT, seed: int = SEED) -> dict[st
         ],
     }
     METRICS_PATH.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    record_trained_model(ARTIFACTS_DIR)
     sync_deployment_artifacts()
     print(f"Saved {version} ({len(feature_cols)} features) -> {METRICS_PATH} & synced backend/ml/artifacts/")
     return metrics

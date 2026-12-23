@@ -5,9 +5,9 @@ import { springSnappy } from '../../motion/variants'
 
 const VARIANTS = {
   primary:
-    'bg-[var(--accent-cyan)] text-white font-semibold shadow-md hover:shadow-lg hover:brightness-110 border border-transparent',
+    'primary-action bg-[var(--action)] text-white font-semibold shadow-md hover:shadow-lg hover:brightness-110 border border-transparent',
   ai:
-    'bg-[var(--accent-violet)] text-[#fffdf7] font-semibold shadow-sm hover:brightness-110 border border-transparent',
+    'bg-[var(--action-rust)] text-[#fffdf7] font-semibold shadow-sm hover:brightness-110 border border-transparent',
   secondary:
     'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)] hover:border-[var(--border-strong)]',
   ghost:
@@ -17,9 +17,9 @@ const VARIANTS = {
 }
 
 const SIZES = {
-  sm: 'h-9 px-4 text-xs rounded-full gap-1.5',
-  md: 'h-11 px-5 text-sm rounded-full gap-2',
-  lg: 'h-12 px-7 text-base rounded-full gap-2',
+  sm: 'h-9 px-4 text-xs rounded-lg gap-1.5',
+  md: 'h-11 px-5 text-sm rounded-lg gap-2',
+  lg: 'h-12 px-7 text-base rounded-lg gap-2',
   icon: 'h-10 w-10 rounded-full p-0 justify-center',
 }
 

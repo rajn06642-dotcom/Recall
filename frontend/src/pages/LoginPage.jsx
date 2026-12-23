@@ -1,13 +1,13 @@
+import { AuthStage } from '../components/AuthStage'
 import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
+import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
 import { GoogleSignInButton } from '../components/ui/GoogleSignInButton'
-import { RecallBrand } from './LandingPage'
 
 export default function LoginPage() {
-  const { isAuthenticated, login, googleLogin } = useAuth()
+  const { isAuthenticated, login, googleLogin, continueAsDemo } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
 
@@ -62,104 +62,80 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="auth-screen">
-      <aside className="auth-aside">
-        <RecallBrand to="/" />
-        <div className="auth-aside-copy">
-          <span className="eyebrow">
-            <span className="live-dot" /> YOUR NOTES ARE WAITING
-          </span>
-          <h1>
-            Make the next visit <em>count.</em>
-          </h1>
-          <p>One small review today is a gift to your future self.</p>
-          <div className="auth-aside-mark">
-            <span>01</span>
-            <span>LEARN · REMEMBER · RETURN</span>
-          </div>
-        </div>
-        <span className="auth-aside-footer">A STUDY COMPANION FOR THE LONG GAME</span>
-      </aside>
+    <AuthStage>
+      <span className="auth-overline">SIGN IN</span>
+      <h2>Welcome back</h2>
+      <p>Pick up where you left off.</p>
 
-      <section className="auth-main">
-        <Link to="/" className="auth-back">
-          ← Back to the welcome page
-        </Link>
-
-        <div className="auth-form-wrap">
-          <span className="auth-overline">WELCOME BACK</span>
-          <h2>Pick up where you left off.</h2>
-          <p>Sign in to return to your learning notes.</p>
-
-          <form className="account-form" onSubmit={handleSubmit} noValidate>
-            <label className="field-label">
-              Email address
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={254}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-              />
-            </label>
-
-            <label className="field-label">
-              Password
-              <div className="password-wrap">
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  maxLength={128}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Your password"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </label>
-
-            {submitError ? (
-              <div className="auth-error" role="alert">
-                {submitError}
-              </div>
-            ) : null}
-
-            <button type="submit" className="recall-primary auth-submit" disabled={submitting}>
-              <span>{submitting ? 'One moment…' : 'Sign in'}</span>
-              <ArrowRight size={16} />
-            </button>
-          </form>
-
-          <GoogleSignInButton
-            onCredential={handleGoogleCredential}
-            onError={setSubmitError}
-            disabled={submitting}
+      <form className="account-form" onSubmit={handleSubmit} noValidate>
+        <label className="field-label">
+          Email address
+          <input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
           />
+        </label>
 
-          <div className="auth-switch">
-            New to Recall? <Link to="/register">Create an account</Link>
+        <label className="field-label">
+          Password
+          <div className="password-wrap">
+            <input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              required
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Your password"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((prev) => !prev)}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </div>
+        </label>
 
-          <div className="auth-privacy">
-            <Check size={14} /> Your topics and quiz results stay in your account.
+        {submitError ? (
+          <div className="auth-error" role="alert">
+            {submitError}
           </div>
-        </div>
+        ) : null}
 
-        <div className="auth-main-foot">
-          Recall gives study guidance, not a guarantee of what you’ll remember.
-        </div>
-      </section>
-    </main>
+        <button type="submit" className="recall-primary auth-submit" disabled={submitting}>
+          <span>{submitting ? 'One moment…' : 'Sign in'}</span>
+          <ArrowRight size={16} />
+        </button>
+      </form>
+
+      {import.meta.env.VITE_USE_MOCKS === 'true' ? (
+        <button type="button" className="recall-outline mt-4 w-full" onClick={continueAsDemo}>
+          Explore the demo
+        </button>
+      ) : (
+        <GoogleSignInButton
+          onCredential={handleGoogleCredential}
+          onError={setSubmitError}
+          disabled={submitting}
+        />
+      )}
+
+      <div className="auth-switch">
+        New to Recall? <Link to="/register">Create an account</Link>
+      </div>
+
+      <div className="auth-privacy">
+        <Check size={14} /> Your topics and quiz results stay in your account.
+      </div>
+    </AuthStage>
   )
 }

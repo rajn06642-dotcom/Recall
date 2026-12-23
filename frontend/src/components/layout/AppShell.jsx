@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Brain, LogOut } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { Layers, LogOut } from 'lucide-react'
+import { useAuth } from '../../context/useAuth'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { DemoBadge } from './DemoBadge'
 import { Sidebar } from './Sidebar'
@@ -30,10 +30,10 @@ export function AppShell({ children }) {
       <header className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--paper-side)] px-4 h-14">
         <NavLink to="/" className="brand !text-lg">
           <span className="brand-icon !h-8 !w-8">
-            <Brain size={16} aria-hidden="true" />
+            <Layers size={16} aria-hidden="true" />
           </span>
           <span>
-            recall<span className="brand-dot">.</span>
+            Recall
           </span>
         </NavLink>
         <div className="flex items-center gap-2">

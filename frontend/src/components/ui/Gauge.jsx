@@ -1,5 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion'
-import { springSoft } from '../../motion/variants'
+import { useReducedMotion } from 'framer-motion'
 import { getRiskMeta } from '../../utils/risk'
 
 export function Gauge({ probability = 0.5, risk = 'medium', label = 'Forgetting risk' }) {

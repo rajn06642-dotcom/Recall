@@ -44,29 +44,23 @@ export function ChatBubble({
 }) {
   const prefersReduced = useReducedMotion()
   const shouldStream = stream && role === 'assistant' && !prefersReduced
-  const [visibleLength, setVisibleLength] = useState(shouldStream ? 0 : content.length)
+  const [frame, setFrame] = useState(null)
+  const visibleLength = !shouldStream ? content.length : frame?.text === content ? frame.length : 0
 
   useEffect(() => {
-    if (!shouldStream) {
-      setVisibleLength(content.length)
-      return undefined
-    }
-    setVisibleLength(0)
+    if (!shouldStream) return
     const step = Math.max(2, Math.ceil(content.length / 75))
+    let length = 0
     const timer = window.setInterval(() => {
-      setVisibleLength((prev) => {
-        const next = prev + step
-        if (next >= content.length) {
-          window.clearInterval(timer)
-          onStreamComplete?.()
-          return content.length
-        }
-        return next
-      })
+      length = Math.min(content.length, length + step)
+      setFrame({ text: content, length })
+      if (length === content.length) {
+        window.clearInterval(timer)
+        onStreamComplete?.()
+      }
     }, 18)
     return () => window.clearInterval(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [content, shouldStream])
+  }, [content, shouldStream, onStreamComplete])
 
   const isUser = role === 'user'
   const shownText = content.slice(0, visibleLength)
