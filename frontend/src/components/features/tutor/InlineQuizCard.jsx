@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { AiGeneratedBadge } from '../../ui/Badge'
 import { Card } from '../../ui/Card'
 import { QuizOptionButton } from '../quiz/QuizOptionButton'
 
@@ -15,9 +14,9 @@ export function InlineQuizCard({ question }) {
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-violet)]">
           Quick practice check
         </p>
-        <AiGeneratedBadge />
+
       </div>
-      <p className="text-sm font-medium text-[var(--text)] leading-snug">{question.question}</p>
+      <p className="text-sm font-medium text-[var(--text)] leading-snug">{question.question || question.prompt}</p>
       <div className="space-y-2">
         {question.options.map((option, idx) => {
           let state = 'default'

@@ -203,18 +203,9 @@ export async function mockAnalyzeSyllabus({ text = '' }) {
     .split(/[\n,]+/)
     .map((s) => s.replace(/^[-*•\s]+/, '').trim())
     .filter(Boolean)
-    .slice(0, 6)
-  const items = parts.length ? parts : ['Core concepts', 'Applied practice']
   return {
-    subtopics: items.map((name, idx) => ({
-      name: name.slice(0, 60),
-      difficulty: Math.min(5, 2 + (idx % 3)),
-      prerequisites: idx > 0 ? [items[idx - 1].slice(0, 40)] : [],
-    })),
-    generated_by: { provider: 'mock', model: 'mock/gemini-3.5-flash-lite', prompt_version: 'syllabus_v1' },
-    provider: 'mock',
-    ai_generated: true,
-    fallback: false,
-    cached: false,
+    subtopics: [...new Set(parts)].map(name => ({ name, difficulty: null, prerequisites: [] })),
+    generated_by: 'Text outline',
+    source: 'fallback',
   }
 }

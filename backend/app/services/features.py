@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Sequence
 
 from app.services.retention import (
@@ -102,10 +102,15 @@ def extract_features_before_event(
         (_parse_date(e[0]), float(e[1]) if e[1] is not None else None, int(e[2]) if e[2] is not None else None)
         for e in prior_events
     ]
+    if as_of is not None:
+        parsed = [event for event in parsed if event[0] <= as_of]
     ordered = sorted(parsed, key=lambda item: item[0])
     review_count = len(ordered)
-    ref_date = as_of or (ordered[-1][0] if ordered else date.today())
     safe_days_since = float(max(0.0, days_since_last_review))
+    ref_date = as_of or date.today()
+    if ordered and as_of is None:
+        last = ordered[-1][0]
+        ref_date = last + timedelta(days=int(min(safe_days_since, (date.max - last).days)))
 
     # Inter-review intervals (strictly between prior events)
     intervals: list[float] = [

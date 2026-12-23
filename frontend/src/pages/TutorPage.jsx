@@ -54,7 +54,7 @@ export default function TutorPage() {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, busy])
 
-  const sendMessage = async (promptText, kind = 'explain', levelOverride = null) => {
+  const sendMessage = async (promptText, kind = 'explain', levelOverride = null, retry = false) => {
     const trimmed = promptText.trim()
     if (!trimmed || busy) return
     const targetLevel = levelOverride || level
@@ -63,39 +63,45 @@ export default function TutorPage() {
     setLastError(null)
     setPendingRetry(null)
 
-    setMessages((prev) => [
+    if (!retry) setMessages((prev) => [
       ...prev,
       { id: `u-${Date.now()}`, role: 'user', content: trimmed, stream: false },
     ])
-    setInput('')
+    if (!retry) setInput('')
     setBusy(true)
 
     try {
-      if (kind === 'quiz' || trimmed.toLowerCase().includes('quiz me')) {
+      if (kind === 'quiz' || /^quiz me[.!?]*$/i.test(trimmed)) {
         const res = await api.generateQuiz({ topic_id: topicId, level: targetLevel, count: 1 })
+        if (!res.questions?.length) throw new Error('No questions available. Try another topic.')
         setMessages((prev) => [
           ...prev,
           {
             id: `a-${Date.now()}`,
             role: 'assistant',
             content: `Here is a quick ${LEVELS[targetLevel].label}-level practice check:`,
-            questions: res.questions || [],
+            questions: res.questions,
+            source: res.source,
             stream: true,
           },
         ])
       } else {
-        const res = await api.explainWithTutor({
+        const history = messages.filter(m => m.id !== 'welcome').slice(retry ? -11 : -10, retry ? -1 : undefined)
+          .map(m => ({ role: m.role, content: [m.content, ...(m.questions || []).map(q => q.question || q.prompt)].join('\n') }))
+        const res = await api.chatTutor({
           topic_id: topicId,
           level: targetLevel,
-          question: trimmed,
-          attempt_id: attemptIdParam || undefined,
+          message: trimmed,
+          history,
+          attempt_id: topicId === initialTopic && targetLevel === initialLevel ? attemptIdParam || undefined : undefined,
         })
         setMessages((prev) => [
           ...prev,
           {
             id: `a-${Date.now()}`,
             role: 'assistant',
-            content: res.answer || 'I could not generate an explanation this time.',
+            content: res.reply || res.answer,
+            source: res.source,
             stream: true,
           },
         ])
@@ -134,7 +140,7 @@ export default function TutorPage() {
           Ask a question or try a short practice quiz.
         </p>
         <div className="flex flex-wrap gap-2 pt-2 text-sm">
-          <select className="rounded-lg p-2 bg-[var(--surface)] border border-[var(--border)]" aria-label="Topic" value={topicId} onChange={e => setTopicId(e.target.value)} disabled={busy}>
+          <select className="rounded-lg p-2 bg-[var(--surface)] border border-[var(--border)]" aria-label="Topic" value={topicId} onChange={e => { setTopicId(e.target.value); setMessages(prev => prev.slice(0, 1)); setPendingRetry(null); setLastError(null) }} disabled={busy}>
             {topics.map(t => <option key={t.topic_id} value={t.topic_id}>{t.name}</option>)}
           </select>
           <select className="rounded-lg p-2 bg-[var(--surface)] border border-[var(--border)]" aria-label="Difficulty" value={level} onChange={e => setLevel(e.target.value)} disabled={busy}>
@@ -146,7 +152,7 @@ export default function TutorPage() {
       <Card tone="ai" spotlight={false} className="flex flex-col min-h-[460px] max-h-[65vh] overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {messages.map((msg) => (
-            <ChatBubble key={msg.id} role={msg.role} content={msg.content} stream={msg.stream}>
+            <ChatBubble key={msg.id} role={msg.role} content={msg.content} stream={msg.stream} source={msg.source}>
               {msg.questions?.length ? (
                 <div className="space-y-3 pt-1">
                   {msg.questions.map((q) => (
@@ -177,7 +183,7 @@ export default function TutorPage() {
                   variant="secondary"
                   size="sm"
                   onClick={() =>
-                    sendMessage(pendingRetry.text, pendingRetry.kind, pendingRetry.levelOverride)
+                    sendMessage(pendingRetry.text, pendingRetry.kind, pendingRetry.levelOverride, true)
                   }
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -216,6 +222,7 @@ export default function TutorPage() {
             </label>
             <input
               id="tutor-input"
+              maxLength={8000}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}

@@ -151,13 +151,13 @@ export const api = {
   explainWithTutor(payload) {
     return shouldMock('explainWithTutor')
       ? mockExplainWithTutor(payload)
-      : httpRequest('/llm/explain', { method: 'POST', body: payload })
+      : httpRequest('/llm/explain', { method: 'POST', body: payload, timeoutMs: 60000 })
   },
 
   generateQuiz(payload) {
     return shouldMock('generateQuiz')
       ? mockGenerateQuiz(payload)
-      : httpRequest('/llm/generate-quiz', { method: 'POST', body: payload })
+      : httpRequest('/llm/generate-quiz', { method: 'POST', body: payload, timeoutMs: 60000 })
   },
 
   login(credentials) {
@@ -254,6 +254,6 @@ export const api = {
   chatTutor(payload) {
     return shouldMock('chatTutor')
       ? mockExplainWithTutor({ ...payload, question: payload.message })
-      : httpRequest('/ai/chat', { method: 'POST', body: payload })
+      : httpRequest('/ai/chat', { method: 'POST', body: payload, timeoutMs: 60000 })
   },
 }

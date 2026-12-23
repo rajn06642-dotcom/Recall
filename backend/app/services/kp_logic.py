@@ -8,10 +8,8 @@ from typing import Any
 
 from app.services.catalog import LEVEL_META, LEVEL_ORDER
 from app.services.retention import (
-    classify_risk,
     initial_stability_for_difficulty,
     replay_adaptive_memory,
-    update_stability,
 )
 from app.repository import get_student_unit, upsert_unit
 
@@ -64,7 +62,12 @@ def compute_unit_state(
 ) -> dict[str, Any]:
     ref = today or date.today()
     diff = int(LEVEL_META[level]["difficulty"])
-    if not unit or not unit["events"]:
+    raw_events = unit["events"] if unit else []
+    parsed_events = [
+        (date.fromisoformat(e[0]), float(e[1]) if e[1] is not None else None, int(e[2]) if e[2] is not None else None)
+        for e in raw_events if date.fromisoformat(e[0]) <= ref
+    ]
+    if not parsed_events:
         s0 = initial_stability_for_difficulty(diff)
         return {
             "best_score": None,
@@ -85,11 +88,9 @@ def compute_unit_state(
             "events": [],
         }
 
-    raw_events = unit["events"]
-    parsed_events = [
-        (date.fromisoformat(e[0]), float(e[1]) if e[1] is not None else None, int(e[2]) if e[2] is not None else None)
-        for e in raw_events
-    ]
+    if len(parsed_events) != len(raw_events):
+        unit = dict(unit, best_score=max((e[1] for e in parsed_events if e[1] is not None), default=None),
+                    last_attempt=max(e[0] for e in parsed_events).isoformat())
     state = replay_adaptive_memory(diff, parsed_events, as_of=ref)
     hybrid = ml_service.predict_hybrid(difficulty=diff, events=parsed_events, as_of=ref)
     final_recall = hybrid.final_recall
@@ -125,24 +126,16 @@ def record_study_boost(
     student_id: str,
     topic_id: str,
     level: str,
-    ml_service: Any,
-    duration_minutes: int = 15,
 ) -> None:
     """Update unit stability and last_attempt when a learner logs a study session or completes a plan item."""
     safe_level = level if level in LEVEL_ORDER else "beginner"
     prev_unit = get_student_unit(db_path, student_id, topic_id, safe_level)
-    prev_state = compute_unit_state(prev_unit, safe_level, ml_service)
     diff = int(LEVEL_META[safe_level]["difficulty"])
     today_iso = date.today().isoformat()
-    eff_rating = 4 if duration_minutes >= 30 else 3 if duration_minutes >= 15 else 2
     events = list(prev_unit["events"]) if prev_unit else []
-    events.append([today_iso, None, eff_rating])
-    new_s = update_stability(
-        float(prev_state["stability_days"]),
-        diff,
-        self_rating=eff_rating,
-        review_count=len(events),
-    )
+    # Time spent is not a learner-provided confidence rating.
+    events.append([today_iso, None, None])
+    new_s = replay_adaptive_memory(diff, [(date.fromisoformat(d), sc, rt) for d, sc, rt in events]).stability_days
     upsert_unit(
         db_path,
         student_id,

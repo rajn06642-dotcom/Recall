@@ -177,17 +177,26 @@ def days_until_threshold(
     return -float(stability_days) * math.log(float(threshold))
 
 
+def project_recall(initial: float, days: float, stability: float, model_type: ModelType = "exponential") -> float:
+    """Decay from the estimated recall immediately after the last review."""
+    return round(initial * compute_model_retention(days, stability, model_type=model_type), 4)
+
+
 def compute_forgetting_window(
     last_revision_date: date,
     stability_days: float,
     threshold: float = DEFAULT_PARAMS.target_threshold,
     model_type: ModelType = "exponential",
+    immediate_recall: float = 1.0,
 ) -> date:
-    """Return the calendar date when R(t) crosses `threshold`."""
-    offset_days = days_until_threshold(stability_days, threshold, model_type=model_type)
-    # Clamp offset cleanly to avoid timedelta overflow on huge/extreme values
-    safe_days = max(0, min(36500, int(round(offset_days))))
-    return last_revision_date + timedelta(days=safe_days)
+    """First daily observation at or below the target recall."""
+    if not 0 < threshold < 1 or not 0 <= immediate_recall <= 1:
+        raise ValueError("Invalid threshold or immediate recall.")
+    if immediate_recall <= threshold:
+        return last_revision_date
+    offset = days_until_threshold(stability_days, threshold / immediate_recall, model_type)
+    limit = min(36500, (date.max - last_revision_date).days)
+    return last_revision_date + timedelta(days=math.ceil(min(limit, offset)))
 
 
 def format_forgetting_window(window_date: date, today: date | None = None) -> str:
@@ -336,7 +345,7 @@ def replay_adaptive_memory(
 
     stability = initial_stability_for_difficulty(difficulty, params)
     if not valid_events:
-        fw_date = compute_forgetting_window(ref_date, stability, params.target_threshold, model_type=model_type)
+        fw_date = ref_date
         return AdaptiveMemoryState(
             topic_difficulty=difficulty,
             stability_days=stability,
@@ -408,15 +417,10 @@ def replay_adaptive_memory(
 
     assert last_date is not None
     days_elapsed = max(0.0, float((ref_date - last_date).days))
-    decayed = compute_model_retention(days_elapsed, stability, model_type=model_type)
-    # Anchor day-0 retrievability so a 0% or failed quiz never reads 100% recall
-    if days_elapsed == 0.0:
-        retrievability = round(min(decayed, immediate_recall), 4)
-    else:
-        # Decay from immediate_recall smoothly as days pass
-        retrievability = round(min(decayed, immediate_recall * decayed), 4) if immediate_recall < 0.90 else round(decayed, 4)
-
-    fw_date = compute_forgetting_window(last_date, stability, params.target_threshold, model_type=model_type)
+    retrievability = project_recall(immediate_recall, days_elapsed, stability, model_type)
+    fw_date = compute_forgetting_window(
+        last_date, stability, params.target_threshold, model_type, immediate_recall
+    )
     total_reviews = len(valid_events)
     return AdaptiveMemoryState(
         topic_difficulty=difficulty,
@@ -515,7 +519,9 @@ def build_forgetting_curve(
                     }
                 )
             else:
-                r = compute_model_retention(float(offset), proj_s, model_type=model_type)
+                r = project_recall(
+                    latest_state.immediate_recall, latest_state.days_since_last_review + offset, proj_s, model_type
+                )
                 points.append(
                     {
                         "date": d,

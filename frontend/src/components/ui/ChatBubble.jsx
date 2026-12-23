@@ -39,6 +39,7 @@ export function ChatBubble({
   role = 'assistant',
   content = '',
   stream = false,
+  source,
   onStreamComplete,
   children,
 }) {
@@ -80,10 +81,15 @@ export function ChatBubble({
       ) : null}
 
       <div className={`max-w-[85%] sm:max-w-[78%] space-y-2 ${isUser ? 'items-end flex flex-col' : ''}`}>
-        {!isUser ? <AiGeneratedBadge /> : null}
+        {!isUser && source === 'gemini' && <AiGeneratedBadge />}
+        {['bank', 'review', 'demo'].includes(source) && (
+          <span className="text-xs text-[var(--text-muted)]">
+            {{ bank: 'Question bank', review: 'Quiz review', demo: 'Demo response' }[source]}
+          </span>
+        )}
         {content ? (
           <div
-            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] ${
               isUser
                 ? 'rounded-tr-sm bg-[var(--accent-cyan-soft)] border border-[var(--accent-cyan)]/30 text-[var(--text)]'
                 : 'rounded-tl-sm bg-[var(--surface-2)] border border-[var(--accent-violet)]/25 text-[var(--text)]'

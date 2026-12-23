@@ -16,8 +16,7 @@ from app.services.retention import (
     RISK_PRIORITY,
     RetentionParams,
     classify_risk,
-    compute_forgetting_window,
-    compute_retention,
+    replay_adaptive_memory,
     initial_stability_for_difficulty,
     recompute_topic_stability,
 )
@@ -252,17 +251,13 @@ def get_topic_risk_snapshots(
         tid = str(topic["id"])
         diff = int(topic["difficulty"])
         events = _fetch_events(db, tid)
-        stability, last_date = recompute_topic_stability(diff, events, params)
-        quiz_scores = [e[1] for e in events if e[1] is not None]
-        last_quiz_score = float(quiz_scores[-1]) if quiz_scores else None
-        if last_date is None:
-            days_since = 0.0
-            retention = 0.0
-            fw_date = ref_date
-        else:
-            days_since = max(0.0, float((ref_date - last_date).days))
-            retention = compute_retention(days_since, stability)
-            fw_date = compute_forgetting_window(last_date, stability, params.target_threshold)
+        events = [event for event in events if event[0] <= ref_date]
+        state = replay_adaptive_memory(diff, events, as_of=ref_date, params=params)
+        stability, last_date = state.stability_days, state.last_review_date
+        last_quiz_score = state.last_quiz_score_pct
+        days_since = state.days_since_last_review
+        retention = state.retrievability
+        fw_date = state.forgetting_window_date
 
         snapshots.append(
             TopicRiskSnapshot(
@@ -353,6 +348,7 @@ def save_flagged_question(
 def get_progress_series(
     days: int = 30,
     as_of: date | None = None,
+    params: RetentionParams = DEFAULT_PARAMS,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, object]]]:
     ref_date = as_of or date.today()
     start = ref_date - timedelta(days=days - 1)
@@ -371,11 +367,12 @@ def get_progress_series(
             tid = str(topic["id"])
             events = events_by_topic[tid]
             prior = [e for e in events if e[0] <= day]
-            last_date = prior[-1][0] if prior else day
-            days_since = max(0.0, float((day - last_date).days))
-            retentions.append(compute_retention(days_since, float(topic["stability_days"])))
-        avg_ret = sum(retentions) / len(retentions) if retentions else 0.0
-        retention_series.append({"date": day.isoformat(), "avg_retention": round(avg_ret, 4)})
+            if prior:
+                state = replay_adaptive_memory(int(topic["difficulty"]), prior, as_of=day, params=params)
+                retentions.append(state.retrievability)
+        if retentions:
+            avg_ret = sum(retentions) / len(retentions)
+            retention_series.append({"date": day.isoformat(), "avg_retention": round(avg_ret, 4)})
 
     by_date: dict[str, list[float]] = {}
     for qa in db["quiz_attempts"].find({"date": {"$gte": start.isoformat(), "$lte": ref_date.isoformat()}}):

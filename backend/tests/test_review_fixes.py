@@ -134,7 +134,7 @@ def test_study_session_and_plan_completion_update_retention(tmp_path: Path) -> N
     student_id, headers = _register_and_headers(client)
 
     pred_before = client.get(f"/predictions/{student_id}/python-fundamentals?level=beginner", headers=headers).json()
-    assert pred_before["retention_estimate"] == 50
+    assert pred_before["retention_estimate"] == pred_before["curve"][0]["model"] == 50
 
     sess_res = client.post(
         "/learning-sessions",
@@ -162,7 +162,7 @@ def test_study_session_and_plan_completion_update_retention(tmp_path: Path) -> N
     done_topic = items[0]["topic_id"]
     done_level = items[0]["level"]
     pred_done = client.get(f"/predictions/{student_id}/{done_topic}?level={done_level}", headers=headers).json()
-    assert pred_done["retention_estimate"] >= 90
+    assert pred_done["retention_estimate"] == pred_done["curve"][0]["model"] == 92
 
 
 def test_level_lock_blocks_locked_quiz_unless_placement(tmp_path: Path) -> None:
@@ -198,3 +198,61 @@ def test_syllabus_analyzer_and_google_login(tmp_path: Path) -> None:
     )
     assert syl_res.status_code == 200
     assert len(syl_res.json()["subtopics"]) >= 1
+
+
+def test_tutor_context_short_answers_and_provider_outage(tmp_path: Path) -> None:
+    import json
+    from app.api.kp_compat import TutorChatPayload
+
+    client = TestClient(create_app(_make_settings(tmp_path)))
+    _, headers = _register_and_headers(client)
+    history = [{"role": "user", "content": "What is 19 times 17?"}, {"role": "assistant", "content": "323"}]
+    body = {"message": "Divide that by 17.", "history": history}
+    with patch("app.api.kp_compat.GeminiClient.generate_structured", return_value=TutorChatPayload(reply="19")) as call:
+        response = client.post("/ai/chat", headers=headers, json=body)
+        assert response.json()["reply"] == "19"
+        context = json.loads(call.call_args.kwargs["prompt"])
+        assert context["latest_message"] == body["message"]
+        assert context["history"] == history
+        assert context["missed_questions"] == []
+    assert client.post("/ai/chat", headers=headers, json={"message": "  "}).status_code == 400
+    assert client.post("/ai/chat", headers=headers, json=body).status_code == 503
+    quiz = client.post("/llm/generate-quiz", headers=headers, json={"topic_id": "python-fundamentals"})
+    question = quiz.json()["questions"][0]
+    assert question["question"] and question["correct_answer"] in question["options"]
+
+
+def test_tutor_checks_attempt_ownership_and_respects_topic_change(tmp_path: Path) -> None:
+    import json
+    from app.api.kp_compat import TutorChatPayload
+
+    client = TestClient(create_app(_make_settings(tmp_path)))
+    uid, headers = _register_and_headers(client)
+    body = {"message": "Explain my mistakes", "attempt_id": "example"}
+    attempt = {"review": [{"correct": False, "prompt": "Add 2 and 3", "your_answer": "6",
+                            "correct_answer": "5", "explanation": "2 + 3 = 5"}]}
+    with patch("app.api.kp_compat.get_kp_attempt", return_value=("someone-else", attempt)):
+        assert client.post("/ai/chat", headers=headers, json=body).status_code == 403
+    with patch("app.api.kp_compat.get_kp_attempt", return_value=(uid, attempt)):
+        assert "2 + 3 = 5" in client.post("/ai/chat", headers=headers, json=body).json()["reply"]
+        body["message"] = "What is water?"
+        with patch("app.api.kp_compat.GeminiClient.generate_structured", return_value=TutorChatPayload(reply="H2O")) as call:
+            assert client.post("/ai/chat", headers=headers, json=body).json()["reply"] == "H2O"
+            assert json.loads(call.call_args.kwargs["prompt"])["missed_questions"] == []
+
+
+def test_syllabus_preserves_end_and_rejects_invented_topics(tmp_path: Path) -> None:
+    from app.api.kp_compat import SyllabusAnalysisPayload
+
+    client = TestClient(create_app(_make_settings(tmp_path)))
+    _, headers = _register_and_headers(client)
+    text = "\n".join(f"Unit {i} - Training topic {i}" for i in range(100)) + "\nFinal section on graphs"
+    fake = SyllabusAnalysisPayload(subtopics=[{"name": "Invented topic", "difficulty": 3, "prerequisites": []}])
+    with patch("app.api.kp_compat.GeminiClient.generate_structured", return_value=fake) as call:
+        response = client.post("/ai/analyze-syllabus", headers=headers, json={"text": text})
+        assert "Final section on graphs" in call.call_args.kwargs["prompt"]
+        result = response.json()
+        assert result["source"] == "fallback"
+        assert len(result["subtopics"]) == 101
+        assert result["subtopics"][-1] == {"name": "Final section on graphs", "difficulty": None, "prerequisites": []}
+    assert client.post("/ai/analyze-syllabus", headers=headers, json={"text": "a" * 60001}).status_code == 413

@@ -25,6 +25,6 @@ def get_risk_table(request: Request, threshold: float | None = None) -> list[Ris
         target_threshold=target,
     )
     snapshots = get_topic_risk_snapshots(settings.db_path, params=params)
-    items = [_build_risk_item(snap, ml_service) for snap in snapshots]
+    items = [_build_risk_item(snap, ml_service, params) for snap in snapshots]
     items.sort(key=lambda r: (RISK_PRIORITY[r.tier], r.final_recall, r.forgetting_window_date))
     return items

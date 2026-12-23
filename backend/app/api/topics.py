@@ -29,22 +29,19 @@ from app.schemas import (
 from app.services.retention import (
     RetentionParams,
     build_forgetting_curve,
-    classify_risk,
+    replay_adaptive_memory,
     format_forgetting_window,
 )
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
 
 
-def _build_risk_item(snap: TopicRiskSnapshot, ml_service) -> RiskItemOut:
-    formula_recall = float(snap.retention)
-    ml_recall, final_recall, source = ml_service.blend_recall(
-        formula_recall=formula_recall,
-        difficulty=snap.difficulty,
-        events=snap.events,
-        days_since_last_review=snap.days_since_revision,
+def _build_risk_item(snap: TopicRiskSnapshot, ml_service, params: RetentionParams) -> RiskItemOut:
+    events = [(date.fromisoformat(d), sc, rt) for d, sc, rt in snap.events]
+    prediction = ml_service.predict_hybrid(
+        snap.difficulty, events, target_threshold=params.target_threshold, params=params
     )
-    fw_date = date.fromisoformat(snap.forgetting_window_date)
+    fw_date = date.fromisoformat(prediction.next_review_date)
     return RiskItemOut(
         topic_id=snap.topic_id,
         subject=snap.subject,
@@ -53,15 +50,15 @@ def _build_risk_item(snap: TopicRiskSnapshot, ml_service) -> RiskItemOut:
         last_revision_date=snap.last_revision_date,
         days_since_revision=snap.days_since_revision,
         stability=round(snap.stability_days, 1),
-        formula_recall=round(formula_recall, 4),
-        ml_recall=ml_recall,
-        final_recall=final_recall,
-        tier=classify_risk(final_recall),
-        forgetting_window_date=snap.forgetting_window_date,
+        formula_recall=prediction.formula_recall,
+        ml_recall=prediction.ml_recall,
+        final_recall=prediction.final_recall,
+        tier=prediction.risk_tier,
+        forgetting_window_date=prediction.next_review_date,
         forgetting_window=format_forgetting_window(fw_date),
         last_quiz_score_pct=snap.last_quiz_score_pct,
         review_count=snap.review_count,
-        source=source,
+        source=prediction.prediction_source,
     )
 
 
@@ -150,7 +147,7 @@ def get_topic_curve(
     if snap is None:
         raise HTTPException(status_code=404, detail=f"Topic '{topic_id}' not found.")
 
-    risk_item = _build_risk_item(snap, ml_service)
+    risk_item = _build_risk_item(snap, ml_service, params)
     anchor = date.fromisoformat(snap.last_revision_date) if snap.last_revision_date else date.today()
     parsed_events = [
         (date.fromisoformat(e[0]), float(e[1]) if e[1] is not None else None, int(e[2]) if e[2] is not None else None)
@@ -166,20 +163,18 @@ def get_topic_curve(
         params=params,
     )
 
+    state = replay_adaptive_memory(snap.difficulty, parsed_events, as_of=anchor, params=params)
+    days = [float(pt["offset_days"]) for pt in raw_curve if int(pt["offset_days"]) >= 0]
+    formula, forecast = ml_service.predict_memory_curve(snap.difficulty, parsed_events, state, days)
     curve_out: list[CurvePointOut] = []
     for pt in raw_curve:
         offset = int(pt["offset_days"])
-        f_recall = round(float(pt["retention"]), 4)
-        if offset >= 0 and ml_service.model_loaded and len(snap.events) >= 1:
-            ml_val, final_val, _ = ml_service.blend_recall(
-                formula_recall=f_recall,
-                difficulty=snap.difficulty,
-                events=snap.events,
-                days_since_last_review=float(offset),
-            )
+        if offset >= 0:
+            f_recall = formula[offset]
+            ml_val, final_val, _ = forecast[offset]
         else:
             ml_val = None
-            final_val = f_recall
+            final_val = f_recall = round(float(pt["retention"]), 4)
         curve_out.append(
             CurvePointOut(
                 date=pt["date"].isoformat(),

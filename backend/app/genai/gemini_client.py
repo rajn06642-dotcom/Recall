@@ -175,7 +175,9 @@ class GeminiClient:
             tried_std_fallback = False
             model_name = self.settings.gemini_model
 
-            for attempt in range(attempts):
+            # A change of endpoint is not a retry of the same request.
+            attempt = 0
+            while attempt < attempts:
                 try:
                     started = time.perf_counter()
                     response = client.models.generate_content(
@@ -223,6 +225,7 @@ class GeminiClient:
                     err_str = str(exc)
                     if (
                         not tried_std_fallback
+                        and api_key not in _AQ_STD_FALLBACK_KEYS
                         and api_key is not None
                         and api_key.startswith("AQ.")
                         and ("SERVICE_DISABLED" in err_str or "aiplatform.googleapis.com" in err_str)
@@ -270,6 +273,7 @@ class GeminiClient:
                     if attempt < attempts - 1:
                         backoff = (1.0 if is_rate_limit else 0.5) * (2**attempt)
                         time.sleep(min(8.0, backoff))
+                    attempt += 1
 
             if key_idx < len(key_slots) - 1:
                 logger.warning("Rotating to backup Gemini API key (#%d).", key_idx + 2)

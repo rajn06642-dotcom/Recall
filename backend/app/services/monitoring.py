@@ -77,7 +77,7 @@ def record_pre_assessment_prediction(
         return None
 
     ref_date = as_of or date.today()
-    prior_events = _parse_unit_events(unit)
+    prior_events = [event for event in _parse_unit_events(unit) if event[0] <= ref_date]
     if prior_events:
         stability, last_date = recompute_topic_stability(difficulty, prior_events)
         horizon_days = max(0.0, float((ref_date - last_date).days)) if last_date else 0.0
@@ -93,7 +93,7 @@ def record_pre_assessment_prediction(
     feats = extract_features_before_event(
         difficulty=difficulty,
         prior_events=prior_events,
-        days_since_last_review=max(1.0, horizon_days) if prior_events else 0.0,
+        days_since_last_review=horizon_days,
         as_of=ref_date,
     )
     review_summary = {
@@ -145,7 +145,7 @@ def resolve_assessment_outcome(
     ref_date = assessment_date or date.today()
     now_dt = datetime.now(timezone.utc)
     assess_iso = assessment_ts or now_dt.isoformat()
-    prior_events = _parse_unit_events(prior_unit)
+    prior_events = [event for event in _parse_unit_events(prior_unit) if event[0] <= ref_date]
     attempt_kind = classify_attempt_kind(prior_events, hints_used_count, ref_date)
     outcome = 1 if float(score_pct) >= PRIMARY_RECALL_PASS_PCT else 0
     pseudo = anonymize_student_id(student_id)

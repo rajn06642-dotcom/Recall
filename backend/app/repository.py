@@ -22,8 +22,7 @@ from app.services.retention import (
     RISK_PRIORITY,
     RetentionParams,
     classify_risk,
-    compute_forgetting_window,
-    compute_retention,
+    replay_adaptive_memory,
     initial_stability_for_difficulty,
     recompute_topic_stability,
 )
@@ -466,25 +465,14 @@ def get_topic_risk_snapshots(
             db_id = int(topic["id"])
             difficulty = int(topic["difficulty"])
             events, history = _fetch_events(conn, db_id)
-            stability, last_date = recompute_topic_stability(difficulty, events, params)
-
-            quiz_row = conn.execute(
-                "SELECT score_pct FROM quiz_attempts WHERE topic_id = ? "
-                "ORDER BY date DESC, id DESC LIMIT 1",
-                (db_id,),
-            ).fetchone()
-            last_score = float(quiz_row["score_pct"]) if quiz_row else None
-
-            if last_date is None:
-                days_elapsed = 0.0
-                retention = 0.0
-                window_date = today
-            else:
-                days_elapsed = max(0.0, float((today - last_date).days))
-                retention = compute_retention(days_elapsed, stability)
-                window_date = compute_forgetting_window(
-                    last_date, stability, threshold=params.target_threshold
-                )
+            events = [event for event in events if event[0] <= today]
+            history = [row for row in history if row["date"] <= today.isoformat()]
+            state = replay_adaptive_memory(difficulty, events, as_of=today, params=params)
+            stability, last_date = state.stability_days, state.last_review_date
+            last_score = state.last_quiz_score_pct
+            days_elapsed = state.days_since_last_review
+            retention = state.retrievability
+            window_date = state.forgetting_window_date
 
             snapshots.append(
                 TopicRiskSnapshot(
@@ -603,9 +591,7 @@ def get_progress_series(
                 up_to_d = [e for e in events if e[0] <= d]
                 if not up_to_d:
                     continue
-                stability, last_d = recompute_topic_stability(difficulty, up_to_d, params)
-                if last_d is not None:
-                    values.append(compute_retention((d - last_d).days, stability))
+                values.append(replay_adaptive_memory(difficulty, up_to_d, as_of=d, params=params).retrievability)
             if values:
                 retention_series.append(
                     {"date": d.isoformat(), "avg_retention": round(sum(values) / len(values), 4)}

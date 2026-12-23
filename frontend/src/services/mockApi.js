@@ -287,7 +287,7 @@ export async function mockExplainWithTutor({ topic_id: topicId, level = 'beginne
   const answer =
     topicText?.[safeLevel] ||
     `Let's unpack **${topicId}** at the **${LEVELS[safeLevel].label}** level for your question: *"${question}"*. Start from the core rule, test it on a tiny verified example, and connect it to where you will use it in real work.`
-  return { answer, level: safeLevel }
+  return { answer, reply: answer, level: safeLevel, source: 'demo' }
 }
 
 export async function mockGenerateQuiz({ topic_id: topicId, level = 'beginner' }) {

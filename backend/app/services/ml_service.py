@@ -35,7 +35,9 @@ from app.services.retention import (
     DEFAULT_PARAMS,
     classify_risk,
     compute_forgetting_window,
-    compute_retention,
+    AdaptiveMemoryState,
+    RetentionParams,
+    project_recall,
     replay_adaptive_memory,
 )
 
@@ -113,6 +115,8 @@ class RetentionMLService:
 
     def reload(self) -> None:
         """Attempt to load model.joblib and metrics.json from disk."""
+        self._metrics = {}
+        self.feature_columns = list(FEATURE_COLUMNS)
         if not self.model_path.exists():
             self._model = None
             self.model_loaded = False
@@ -146,6 +150,12 @@ class RetentionMLService:
             known = set(CANDIDATE_FEATURES)
             if not feats or any(f not in known for f in feats):
                 raise ValueError(f"Incompatible feature schema in model bundle: {feats}")
+            if len(set(feats)) != len(feats) or not callable(getattr(self._model, "predict_proba", None)):
+                raise ValueError("Invalid classifier or duplicate features")
+            if (getattr(self._model, "n_features_in_", len(feats)) != len(feats)
+                    or list(getattr(self._model, "feature_names_in_", feats)) != feats
+                    or list(getattr(self._model, "classes_", [0, 1])) != [0, 1]):
+                raise ValueError("Classifier schema or class order mismatch")
             self.feature_columns = feats
             self.model_loaded = True
             self.status_message = f"Loaded ML model ({self.model_version}) from {self.model_path.name}."
@@ -156,10 +166,26 @@ class RetentionMLService:
             self.model_version = "error (formula fallback)"
             self.status_message = f"Failed to load ML model: {exc}; falling back to formula."
             logger.error(self.status_message)
+            return
 
         if self.metrics_path and self.metrics_path.exists():
             try:
-                self._metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
+                metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
+                if not isinstance(metrics, dict) or any(
+                    str(metrics.get(key, self.model_version)) != self.model_version
+                    for key in ("version", "model_version")
+                ):
+                    raise ValueError("Metrics do not match the loaded model")
+                json.dumps(metrics, allow_nan=False)
+                if not 0 <= float(metrics.get("ece", 0.04)) <= 1:
+                    raise ValueError("Invalid calibration error")
+                importance = metrics.get("feature_importance", [])
+                if not isinstance(importance, list) or any(
+                    not isinstance(item, dict) or not isinstance(item.get("feature"), str)
+                    or not isinstance(item.get("weight"), (int, float)) for item in importance
+                ):
+                    raise ValueError("Invalid feature importance")
+                self._metrics = metrics
             except Exception as exc:
                 logger.warning("Could not parse ML metrics.json: %s", exc)
                 self._metrics = {}
@@ -168,13 +194,12 @@ class RetentionMLService:
 
     def get_metrics(self) -> dict[str, Any]:
         """Return saved training/evaluation metrics (or status notice)."""
-        if self._metrics:
-            return self._metrics
         return {
+            "models": {},
+            **self._metrics,
             "model_loaded": self.model_loaded,
             "version": self.model_version,
             "status": self.status_message,
-            "models": {},
         }
 
     def compute_adaptive_weights(
@@ -240,7 +265,7 @@ class RetentionMLService:
         frame = pd.DataFrame([[row[col] for col in cols]], columns=cols)
         try:
             prob = float(self._model.predict_proba(frame)[0][1])
-            if not math.isfinite(prob):
+            if not 0 <= prob <= 1:
                 return None
             return round(max(0.0, min(1.0, prob)), 4)
         except Exception as exc:
@@ -273,23 +298,24 @@ class RetentionMLService:
         formula_recalls: list[float],
     ) -> list[tuple[float | None, float, RecallSource]]:
         """Batched curve inference with adaptive weights and monotonic non-increasing decay."""
-        if not self.model_loaded or self._model is None or len(events) < MIN_EVENTS_FOR_BLEND:
-            return [(None, round(max(0.0, min(1.0, fr)), 4), "formula") for fr in formula_recalls]
+        if len(days_list) != len(formula_recalls):
+            raise ValueError("Each curve day requires one formula value")
+        fallback = [(None, round(max(0.0, min(1.0, fr)), 4), "formula") for fr in formula_recalls]
+        if not days_list or not self.model_loaded or self._model is None or len(events) < MIN_EVENTS_FOR_BLEND:
+            return fallback
 
-        cols = self.feature_columns
-        rows = [
-            [extract_features_before_event(difficulty, events, max(0.0, min(3650.0, float(d))))[col] for col in cols]
-            for d in days_list
-        ]
-        frame = pd.DataFrame(rows, columns=cols)
         try:
-            raw_probs = [
-                max(0.0, min(1.0, float(p))) if math.isfinite(float(p)) else 0.5
-                for p in self._model.predict_proba(frame)[:, 1]
+            rows = [
+                extract_features_before_event(difficulty, events, max(0.0, min(3650.0, float(d))))
+                for d in days_list
             ]
+            frame = pd.DataFrame(rows, columns=self.feature_columns)
+            raw_probs = [float(row[1]) for row in self._model.predict_proba(frame)]
+            if len(raw_probs) != len(days_list) or any(not 0 <= p <= 1 for p in raw_probs):
+                raise ValueError("Invalid classifier probabilities")
         except Exception as exc:
             logger.warning("Batched ML curve predict failed; falling back to formula: %s", exc)
-            return [(None, round(max(0.0, min(1.0, fr)), 4), "formula") for fr in formula_recalls]
+            return fallback
 
         mono_ml: list[float] = []
         running_min = 1.0
@@ -307,46 +333,51 @@ class RetentionMLService:
             out.append((ml_p, round(running_final, 4), src))
         return out
 
+    def predict_memory_curve(
+        self, difficulty: int, events: list[tuple[date, float | None, int | None]],
+        state: AdaptiveMemoryState, days: list[float],
+    ) -> tuple[list[float], list[tuple[float | None, float, RecallSource]]]:
+        formula = [
+            project_recall(state.immediate_recall, d, state.stability_days, state.model_type)
+            if state.review_count else state.retrievability
+            for d in days
+        ]
+        return formula, self.predict_recall_curve(difficulty, events, days, formula)
+
     def predict_hybrid(
         self,
         difficulty: int,
         events: list[tuple[date, float | None, int | None]],
         as_of: date | None = None,
         target_threshold: float = DEFAULT_PARAMS.target_threshold,
+        params: RetentionParams = DEFAULT_PARAMS,
     ) -> HybridPrediction:
         """Compute unified HybridPrediction with consistent next_review_date from the same curve."""
         ref = as_of or date.today()
-        state = replay_adaptive_memory(difficulty, events, as_of=ref)
+        events = [event for event in events if event[0] <= ref]
+        state = replay_adaptive_memory(difficulty, events, as_of=ref, params=params)
         formula_recall = state.retrievability
         days_elapsed = state.days_since_last_review
-        ml_recall = self.predict_recall(difficulty, events, days_elapsed)
-        formula_w, ml_w, quality, factors = self.compute_adaptive_weights(
-            events, days_elapsed, ml_available=(ml_recall is not None)
-        )
-
-        if ml_recall is not None and ml_w > 0.0:
-            final_recall = round(max(0.0, min(1.0, formula_w * formula_recall + ml_w * ml_recall)), 4)
-            source: RecallSource = "blend"
-        else:
-            final_recall = round(formula_recall, 4)
-            source = "formula"
-
         anchor = state.last_review_date or ref
-        if source == "formula" or not events:
-            next_review = compute_forgetting_window(anchor, state.stability_days, target_threshold)
-        else:
-            # Derive forgetting window directly from the unified hybrid curve
-            probe_days = [float(d) for d in range(0, 91)]
-            probe_formula = [compute_retention(d, state.stability_days) for d in probe_days]
-            curve_pts = self.predict_recall_curve(difficulty, events, probe_days, probe_formula)
-            crossing_day: int | None = next(
-                (int(d) for d, (_, fin_r, _) in zip(probe_days, curve_pts) if fin_r < target_threshold),
-                None,
+        next_review = compute_forgetting_window(
+            anchor, state.stability_days, target_threshold, state.model_type, state.immediate_recall
+        ) if events else ref
+        ml_recall, final_recall, source = None, formula_recall, "formula"
+        if self.model_loaded and len(events) >= MIN_EVENTS_FOR_BLEND:
+            days = [float(d) for d in range(91)]
+            if days_elapsed > days[-1]:
+                days.append(days_elapsed)
+            _, curve = self.predict_memory_curve(difficulty, events, state, days)
+            ml_recall, final_recall, source = curve[days.index(days_elapsed)]
+            if source == "blend":
+                crossing = next((d for d, (_, value, _) in zip(days, curve) if value <= target_threshold), None)
+                if crossing is not None:
+                    next_review = anchor + timedelta(days=min(crossing, (date.max - anchor).days))
+        formula_w, ml_w, quality, factors = self.compute_adaptive_weights(
+            events, days_elapsed, ml_available=self.model_loaded and (
+                len(events) < MIN_EVENTS_FOR_BLEND or ml_recall is not None
             )
-            if crossing_day is not None:
-                next_review = anchor + timedelta(days=crossing_day)
-            else:
-                next_review = compute_forgetting_window(anchor, state.stability_days, target_threshold)
+        )
 
         return HybridPrediction(
             final_recall=final_recall,

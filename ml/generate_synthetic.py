@@ -89,7 +89,7 @@ def generate_dataset(
             else:
                 gap = int(rng.integers(11, 28))
 
-            current_date = current_date + timedelta(days=max(1, gap))
+            current_date = current_date + timedelta(days=gap)
 
             # Extract ALL features strictly BEFORE this target assessment
             feats = extract_features_before_event(

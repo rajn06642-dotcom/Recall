@@ -88,7 +88,7 @@ export function ForgettingCurveChart({
               fontWeight: 600,
             }}
           />
-          {nextReviewDay != null && nextReviewDay >= 0 && nextReviewDay <= 30 ? (
+          {nextReviewDay != null && nextReviewDay !== todayDay &&  nextReviewDay >= 0 && nextReviewDay <= 30 ? (
             <ReferenceLine
               x={nextReviewDay}
               stroke="var(--accent-cyan)"
@@ -116,7 +116,7 @@ export function ForgettingCurveChart({
           <Line
             type="monotone"
             dataKey="model"
-            name="ML model estimate"
+            name="Predicted recall"
             stroke="var(--accent-cyan)"
             strokeWidth={2.75}
             dot={{ r: 3, fill: 'var(--accent-cyan)' }}

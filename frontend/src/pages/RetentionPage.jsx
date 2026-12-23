@@ -137,7 +137,9 @@ export default function RetentionPage() {
                     <LevelBadge level={selectedLevel} />
                   </div>
                   <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Dashed heuristic curve vs solid ML retention estimate over 30 days
+                    {prediction.evidence_quality === 'insufficient'
+                      ? 'Complete your first review to personalize this estimate.'
+                      : 'Estimated recall over 30 days after your last review.'}
                   </p>
                 </div>
                 <RiskBadge risk={prediction.risk} />
@@ -145,6 +147,7 @@ export default function RetentionPage() {
               <ForgettingCurveChart
                 curve={prediction.curve || []}
                 todayDay={prediction.today_day ?? 0}
+                nextReviewDay={prediction.next_review_day}
                 targetPct={70}
               />
             </Card>
@@ -184,10 +187,10 @@ export default function RetentionPage() {
               <div>
                 <h2 className="text-base font-semibold text-[var(--text)]">Why is this risky?</h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Evidence from your learning history &amp; top model features for {LEVELS[selectedLevel].label} level
+                  Evidence from your learning history for {LEVELS[selectedLevel].label} level
                 </p>
               </div>
-              <Badge tone="cyan">Feature weights</Badge>
+              <SourceBadge source={prediction.risk_source} />
             </div>
             {prediction.explanation_factors?.length ? (
               <ul className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3.5 text-xs text-[var(--text)]">
@@ -199,21 +202,20 @@ export default function RetentionPage() {
                 ))}
               </ul>
             ) : null}
-            <FeatureImportanceBars features={prediction.feature_importance || []} />
+            {prediction.ml_weight > 0 && prediction.feature_importance?.length > 0 && (
+              <FeatureImportanceBars features={prediction.feature_importance} />
+            )}
           </Card>
 
           <Card spotlight={false} className="p-5 space-y-2">
             <h2 className="text-sm font-semibold text-[var(--text)]">How spaced repetition sets your next review date</h2>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              The retention curve models memory decay as <code>R(t) = exp(-t / S)</code>, where <strong>S</strong> is estimated stability in days (currently{' '}
-              <strong className="text-[var(--text)] tabular-nums">{prediction.stability_days ?? '—'} days</strong>).
-              To keep recall above the target review threshold (<strong>70%</strong>), the next review is computed from the hybrid prediction curve (baseline{' '}
-              <code>t* = -S · ln(0.70)</code>)
-              {prediction.next_review_at ? (
-                <>
-                  {' '}→ scheduled on <strong className="text-[var(--accent-cyan)]">{prediction.next_review_at}</strong>.
-                </>
-              ) : '.'}
+              {prediction.evidence_quality === 'insufficient'
+                ? 'The initial 50% estimate is a starting point until you review this topic.'
+                : <>The formula starts at your estimated recall after review and decays with a stability of{' '}
+                    <strong>{prediction.stability_days} days</strong>. The review is due when predicted recall
+                    reaches 70% or lower.</>}
+              {prediction.next_review_at && <> Review date <strong>{prediction.next_review_at}</strong>.</>}
             </p>
           </Card>
 
