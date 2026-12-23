@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Layers } from 'lucide-react'
 
-export function Companion({ compact = false, pose, story }) {
+export function Companion({ compact = false, pose, story, onSceneStatus }) {
   const ref = useRef(null)
   useEffect(() => {
     const canvas = ref.current
@@ -14,8 +14,11 @@ export function Companion({ compact = false, pose, story }) {
         if (!active) return
         dispose = await mountCompanion(canvas, { compact, pose, story }, () => active)
         if (!active) dispose?.()
+        else onSceneStatus?.(dispose ? 'ready' : 'failed')
       }).catch(error => {
-        if (active) console.warn('Using Recall icon fallback', error)
+        if (!active) return
+        onSceneStatus?.('failed')
+        console.warn('Using Recall icon fallback', error)
       })
     })
     observer.observe(pose ? canvas.closest('.docking') : canvas)
@@ -24,7 +27,7 @@ export function Companion({ compact = false, pose, story }) {
       observer.disconnect()
       dispose?.()
     }
-  }, [compact, pose, story])
+  }, [compact, pose, story, onSceneStatus])
 
   return (
     <div className={compact ? 'companion mini' : 'companion'} aria-hidden="true">

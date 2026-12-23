@@ -151,6 +151,21 @@
   --strike: 0;
   --slide: calc(var(--size) * .128 * var(--travel));
 }
+.intro-loading {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  padding: 12px 18px;
+  border: 1px solid #ffffff33;
+  border-radius: 24px;
+  background: #151532;
+  color: #e1dcff;
+  z-index: 2;
+  cursor: pointer;
+}
+.intro-loading span { margin-left: 8px; color: #8eeaff; }
 .pilot { pointer-events: none; }
 .playing .pilot {
   opacity: var(--entry);

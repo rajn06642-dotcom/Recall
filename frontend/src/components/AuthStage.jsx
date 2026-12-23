@@ -14,9 +14,10 @@ function ramp(value, start, end) {
 export function AuthStage({ children }) {
   const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(() => !reduced)
+  const [scene, setScene] = useState('loading')
   const stage = useRef(null)
-  const pose = useRef({ hold: 0, pull: 0, walk: 0, time: 0, wide: 0, ready: false })
-  const active = playing && !reduced
+  const pose = useRef({ hold: 0, pull: 0, walk: 0, time: 0, wide: 0 })
+  const active = playing && !reduced && scene !== 'failed'
 
   useEffect(() => {
     const root = stage.current
@@ -25,17 +26,20 @@ export function AuthStage({ children }) {
       model.hold = model.pull = model.walk = model.wide = 0
       return
     }
-    // Wait briefly for the rig, but never lock sign-in behind a model download.
-    const waitStart = performance.now()
-    let start, frame
+    const skip = e => { if (e.key === 'Escape') setPlaying(false) }
+    window.addEventListener('keydown', skip)
+    if (scene !== 'ready') return () => window.removeEventListener('keydown', skip)
+
+    // Count visible animation time only. A slow GPU or background tab must
+    // not jump straight from the first step to the panel opening.
+    let last, frame, t = 0
     function tick(now) {
-      if (!model.ready) {
-        if (now - waitStart < 3000) frame = requestAnimationFrame(tick)
-        else setPlaying(false)
+      if (document.hidden) {
+        last = undefined
         return
       }
-      start ??= now
-      const t = (now - start) / 1000
+      if (last !== undefined) t += Math.min(0.1, (now - last) / 1000)
+      last = now
       const pull = ramp(t, 2.15, 3.23)
       const release = ramp(t, 3.25, 4.1)
       // Stay wide for three planted steps, then reach, draw and release.
@@ -59,15 +63,20 @@ export function AuthStage({ children }) {
       if (t < 4.1) frame = requestAnimationFrame(tick)
       else setPlaying(false)
     }
-    frame = requestAnimationFrame(tick)
-    const skip = e => { if (e.key === 'Escape') setPlaying(false) }
-    window.addEventListener('keydown', skip)
+    function resume() {
+      cancelAnimationFrame(frame)
+      last = undefined
+      if (!document.hidden) frame = requestAnimationFrame(tick)
+    }
+    document.addEventListener('visibilitychange', resume)
+    resume()
     return () => {
       cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', resume)
       window.removeEventListener('keydown', skip)
       root.removeAttribute('style')
     }
-  }, [active])
+  }, [active, scene])
 
   return (
     <main className="auth-cinema" data-theme="dark">
@@ -75,7 +84,7 @@ export function AuthStage({ children }) {
       <header className="cinema-bar">
         <RecallBrand to="/welcome" />
         <Link className="back-home" to="/welcome"><ArrowLeft size={17} /> Back to home</Link>
-        {!reduced && (
+        {!reduced && scene !== 'failed' && (
           <button type="button" onClick={() => setPlaying(!playing)}>
             {active ? <SkipForward size={15} /> : <RotateCcw size={15} />}
             {active ? 'Skip intro' : 'Replay intro'}
@@ -83,8 +92,13 @@ export function AuthStage({ children }) {
         )}
       </header>
       <div ref={stage} className={active ? 'docking playing' : 'docking'}>
+        {active && scene === 'loading' && (
+          <button type="button" className="intro-loading" onClick={() => setPlaying(false)}>
+            Loading Flora... <span>Skip intro</span>
+          </button>
+        )}
         <div className="pilot">
-          <Companion compact pose={pose} />
+          <Companion compact pose={pose} onSceneStatus={setScene} />
         </div>
         <section className="access-panel" onFocusCapture={() => setPlaying(false)}>
           <div className="panel-edge" aria-hidden="true" />

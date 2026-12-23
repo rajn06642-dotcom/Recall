@@ -171,14 +171,14 @@ export async function mountCompanion(canvas, { compact, pose, story }, active) {
     if (size > 0) { renderer.setSize(size,size,false); update() }
   })
   const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update() })
-  observer.observe(canvas)
+  // On mobile the walking actor starts outside the viewport.
+  observer.observe(pose ? canvas.closest('.docking') : canvas)
   resize.observe(canvas)
   window.addEventListener('pointermove',pointer)
   document.addEventListener('visibilitychange',update)
   reduced.addEventListener('change',update)
   render(performance.now())
   canvas.dataset.ready = 'true'
-  if (pose) pose.current.ready = true
   return () => {
     cancelAnimationFrame(frame)
     observer.disconnect()
@@ -190,6 +190,5 @@ export async function mountCompanion(canvas, { compact, pose, story }, active) {
     clean(scene)
     renderer.dispose()
     delete canvas.dataset.ready
-    if (pose) pose.current.ready = false
   }
 }
