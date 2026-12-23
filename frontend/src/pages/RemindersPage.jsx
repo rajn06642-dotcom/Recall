@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Modal } from '../components/ui/Modal'
 import { TopicFields, field, subtle, linkStyle } from '../components/StudyTools'
-import { useClock, useStudyStore, useStudyTopics } from '../hooks/useStudyTools'
+import { useClock, useStudySettings, useStudyStore, useStudyTopics } from '../hooks/useStudyTools'
 import { addDays, localDate, pending, updateReminder, studyLink } from '../utils/studyTools'
 import { LEVELS } from '../config/levels'
 
@@ -17,6 +17,7 @@ export default function RemindersPage() {
   const [params, setParams] = useSearchParams()
   const [stored, save] = useStudyStore('reminders')
   const rows = stored || []
+  const [prefs] = useStudySettings()
   const [timer] = useStudyStore('timer')
   const { data: topics, error, retry } = useStudyTopics()
   const [open,setOpen] = useState(params.has('topic'))
@@ -26,9 +27,9 @@ export default function RemindersPage() {
   const [message,setMessage] = useState('')
   const now = useClock()
   const [value,change] = useState(() => ({
-    topic:params.get('topic'), level:LEVELS[params.get('level')]?.id || 'beginner',
+    topic:params.get('topic'), level:LEVELS[params.get('level')]?.id || prefs.level,
     when: new Date(params.get('date') + 'T18:00').getTime() > Date.now()
-      ? params.get('date') + 'T18:00' : localDate(Date.now()+3600000), minutes:20, repeat:0,
+      ? params.get('date') + 'T18:00' : localDate(Date.now()+3600000), minutes:prefs.revision, repeat:0,
   }))
   const topic = topics?.find(t => t.topic_id === value.topic) || topics?.[0]
   const active = rows.filter(pending)
@@ -95,9 +96,9 @@ export default function RemindersPage() {
       <div className="space-y-2">
         <p className="flex items-center gap-2 text-sm text-[var(--accent-cyan)]"><Bell size={16}/> {due.length} due · {active.length-due.length} upcoming</p>
         <h1 className="text-3xl font-bold">Revision Reminders</h1>
-        <p className={subtle}>Alerts appear in Recall on this browser. Times are shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
+        <p className={subtle}>{prefs.alerts ? 'Alerts appear in Recall on this browser.' : <Link className="underline" to="/settings">Alerts are off. Change in Settings.</Link>} Times are shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
       </div>
-      <Button onClick={()=>{setOpen(true);setMessage('');change({...value,when:localDate(Date.now()+3600000)})}}><Plus size={16}/>New reminder</Button>
+      <Button onClick={()=>{setOpen(true);setMessage('');change({...value,level:prefs.level,minutes:prefs.revision,repeat:0,when:localDate(Date.now()+3600000)})}}><Plus size={16}/>New reminder</Button>
     </header>
     <div className="grid grid-cols-7 gap-1 sm:gap-3">
       {Array.from({length:7},(_,i)=>{

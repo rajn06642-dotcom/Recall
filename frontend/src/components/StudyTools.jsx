@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Bell, Timer } from 'lucide-react'
 import { LEVEL_ORDER, LEVELS } from '../config/levels'
-import { useClock, useStudyStore } from '../hooks/useStudyTools'
+import { useClock, useStudySettings, useStudyStore } from '../hooks/useStudyTools'
 import { pending, remaining } from '../utils/studyTools'
 
 export const field = 'block mt-1 h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-solid)] px-3 text-sm text-[var(--text)]'
@@ -25,12 +25,13 @@ export function TopicFields({ topics, value, change, disabled }) {
 
 export function StudyAlerts() {
   const [rows] = useStudyStore('reminders')
+  const [prefs] = useStudySettings()
   const [timer] = useStudyStore('timer')
   const now = useClock()
   const { pathname } = useLocation()
   const due = rows?.filter(r => pending(r) && r.due <= now)
   return <>
-    {due?.length > 0 && pathname !== '/reminders' && <Link to="/reminders" className={linkStyle + ' mb-4 mr-2'}>
+    {prefs.alerts && due?.length > 0 && pathname !== '/reminders' && <Link to="/reminders" className={linkStyle + ' mb-4 mr-2'}>
       <Bell size={16} /><span role="status">Time to review {due[0].name}{due.length > 1 && ' +' + (due.length - 1)}</span>
     </Link>}
     {timer && pathname !== '/focus' && <Link to="/focus" className={linkStyle + ' mb-4'}>

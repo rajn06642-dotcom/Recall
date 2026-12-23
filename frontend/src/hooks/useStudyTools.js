@@ -19,7 +19,7 @@ function key(id, kind) {
 }
 
 export function clearStudyTools(id) {
-  for (const kind of ['timer', 'reminders']) safeRemoveStorage(key(id, kind))
+  for (const kind of ['timer', 'reminders', 'settings']) safeRemoveStorage(key(id, kind))
   window.dispatchEvent(new Event('study-change'))
 }
 
@@ -43,6 +43,13 @@ export function useStudyStore(kind) {
     }
   }
   return [data, save]
+}
+
+const defaults = { level: 'beginner', focus: 25, revision: 20, alerts: true }
+
+export function useStudySettings() {
+  const [settings, save] = useStudyStore('settings')
+  return [{ ...defaults, ...settings }, save]
 }
 
 export function useClock(interval = 1000) {

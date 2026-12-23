@@ -5,7 +5,7 @@ import { PageTransition } from '../components/ui/PageTransition'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { TopicFields, field, subtle, linkStyle } from '../components/StudyTools'
-import { useClock, useStudyStore, useStudyTopics } from '../hooks/useStudyTools'
+import { useClock, useStudySettings, useStudyStore, useStudyTopics } from '../hooks/useStudyTools'
 import { remaining, updateReminder, studyLink } from '../utils/studyTools'
 import { LEVELS } from '../config/levels'
 import { api } from '../services/api'
@@ -19,14 +19,15 @@ function clock(ms) {
 export default function FocusPage() {
   const [params] = useSearchParams()
   const { data: topics, error, retry } = useStudyTopics()
+  const [prefs] = useStudySettings()
   const [timer, setTimer] = useStudyStore('timer')
   const [rows, setRows] = useStudyStore('reminders')
   const { pushToast } = useToast()
   const [custom, setCustom] = useState('')
   const [saving, setSaving] = useState(false)
   const [settings, setSettings] = useState({
-    topic: params.get('topic'), level: LEVELS[params.get('level')]?.id || 'beginner',
-    minutes: /^[1-9]\d?$|^[12]\d\d$|^300$/.test(params.get('minutes')) ? Number(params.get('minutes')) : 25, rest: false, reminder: params.get('reminder'),
+    topic: params.get('topic'), level: LEVELS[params.get('level')]?.id || prefs.level,
+    minutes: /^[1-9]\d?$|^[12]\d\d$|^300$/.test(params.get('minutes')) ? Number(params.get('minutes')) : prefs.focus, rest: false, reminder: params.get('reminder'),
   })
   const now = useClock(250)
   const topic = topics?.find(t => t.topic_id === settings.topic) || topics?.[0]

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Layers, BookOpen, History, Activity, CalendarClock, Sparkles, BarChart3, CircleHelp, Bell, Timer, Brain } from 'lucide-react'
+import { LayoutDashboard, Layers, BookOpen, History, Activity, CalendarClock, Sparkles, BarChart3, CircleHelp, Bell, Timer, Brain, Settings } from 'lucide-react'
 
 export const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -12,5 +12,6 @@ export const NAV_ITEMS = [
   { to: '/reminders', label: 'Reminders', icon: Bell },
   { to: '/tutor', label: 'AI Tutor', icon: Sparkles, accent: 'violet' },
   { to: '/performance', label: 'Performance', icon: BarChart3 },
+  { to: '/settings', label: 'Settings', icon: Settings },
   { to: '/help', label: 'Help', icon: CircleHelp },
 ]
