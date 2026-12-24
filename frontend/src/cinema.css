@@ -244,6 +244,13 @@
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
   object-fit: contain; mask-image: linear-gradient(black 85%, transparent);
 }
+/* The 960 x 840 greeting fills 87.5% of the square WebGL viewport. */
+.story-actor img.mira {
+  object-position: center top;
+  transform-origin: center top;
+  transform: scale(1.04);
+  mask-image: linear-gradient(black 78%, transparent 87.5%);
+}
 .playing .mira { mask-image: linear-gradient(black 85%, rgba(0,0,0,calc(1 - var(--release)))); }
 .assistant-id {
   display: flex; align-items: center; gap: 10px; white-space: nowrap;

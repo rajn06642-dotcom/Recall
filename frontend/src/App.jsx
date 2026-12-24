@@ -7,9 +7,11 @@ import { AppShell } from './components/layout/AppShell'
 import { RouteProgressBar } from './components/layout/RouteProgressBar'
 import { PageSkeleton } from './components/ui/Skeleton'
 
-const LandingPage = lazy(() => import('./pages/LandingPage'))
-const LoginPage = lazy(() => import('./pages/LoginPage'))
-const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+// Public entry points should never show the dashboard skeleton.
+import LandingPage from './pages/LandingPage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const TopicsPage = lazy(() => import('./pages/TopicsPage'))
 const TopicDetailPage = lazy(() => import('./pages/TopicDetailPage'))

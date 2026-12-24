@@ -85,7 +85,7 @@ export function Companion({ compact = false, gesture = 'wave', onStep, onSkip })
 
   return (
     <div className={compact ? 'companion mini' : 'companion'} aria-hidden="true">
-      {(!ready || !animate) && <img className="mira" src={'/companion/' + poster + '.webp'} alt="" />}
+      {(!ready || !animate) && <img className="mira" fetchpriority="high" src={'/companion/' + poster + '.webp'} alt="" />}
       {animate && <div ref={host} className="mira-renderer" style={{ opacity: ready ? 1 : 0 }} />}
     </div>
   )

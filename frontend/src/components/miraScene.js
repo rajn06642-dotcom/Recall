@@ -111,6 +111,8 @@ function rig(vrm) {
     const ease = (key, end, smooth = 0.28) =>
       damp(state, key, end, smooth, dt, Infinity, undefined, 0.0001)
     const waving = mood === 'wave' && elapsed < 1.95
+    // Begin in the same raised-hand pose as the landing poster.
+    if (waving && elapsed === 0) state.wave = 1
     ease('x', pointer.x, 0.19)
     ease('y', pointer.y, 0.21)
     ease('away', Number(mood === 'privacy'), 0.18)
@@ -284,7 +286,7 @@ export async function mountMira(canvas, bytes, options, signal) {
     }
     signal.addEventListener('abort', destroy, { once: true })
     frameCamera(options.onStep ? 1 : 0)
-    pose(0, 0.016, 'idle', 0, pointer, options.onStep ? choreography(0) : null)
+    pose(0, 0.016, options.mood, 0, pointer, options.onStep ? choreography(0) : null)
     await renderer.compileAsync(scene, camera)
     if (disposed) return
     renderer.render(scene, camera)
